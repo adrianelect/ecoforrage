@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EcoForraje Móvil — Prototipo Web Interactivo</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <!-- Header -->
+  <header class="sticky top-0 z-20 bg-[var(--card)] border-b border-[var(--border)] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 20h10" /><path d="M10 20c5.5-2.5.8-6.4 3-10" />
+          <path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z" />
+          <path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z" />
+        </svg>
+      </div>
+      <div>
+        <div class="font-bold text-sm tracking-tight">EcoForraje Móvil <span class="font-normal text-[var(--muted-foreground)]">| Vagón FVH 5×2m</span></div>
+        <div class="text-xs text-[var(--muted-foreground)]">Vagón cerrado 5×2 m · Pasto fresco sin tierra los 365 días · Ahorra 90% de agua · UTNBA (Adrian Vigne)</div>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <select id="unitSelect" class="text-xs rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] px-2.5 py-1.5">
+        <option value="VAG-01">Vagón #01 — Chacra La Esperanza (Bovinos)</option>
+        <option value="VAG-02">Vagón #02 — Club Hípico San Martín (Equinos)</option>
+      </select>
+
+      <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--content)] p-0.5 text-xs">
+        <button id="btnRoleProducer" type="button" class="px-2.5 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold">Productor</button>
+        <button id="btnRoleTech" type="button" class="px-2.5 py-1 rounded-md text-[var(--muted-foreground)] font-semibold">Soporte / Empresa</button>
+      </div>
+
+      <span id="connBadge" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full border text-[var(--success)]" style="background:color-mix(in srgb, var(--success) 8%, var(--card));border-color:color-mix(in srgb, var(--success) 24%, var(--border));">
+        <span class="w-2 h-2 rounded-full bg-current"></span>
+        <span id="connText">4G En Línea</span>
+      </span>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="bg-[var(--card)] border-b border-[var(--border)] px-4 flex gap-1 overflow-x-auto text-xs font-semibold">
+    <button data-tab="dashboard" class="tab-btn px-3 py-2.5 border-b-2 border-[var(--primary)] text-[var(--primary)] whitespace-nowrap">1. Dashboard IoT &amp; Resiliencia</button>
+    <button data-tab="production" class="tab-btn px-3 py-2.5 border-b-2 border-transparent text-[var(--muted-foreground)] whitespace-nowrap">2. Ciclo FVH &amp; Cosecha</button>
+    <button data-tab="calculator" class="tab-btn px-3 py-2.5 border-b-2 border-transparent text-[var(--muted-foreground)] whitespace-nowrap">3. Calculadora &amp; Ajuste</button>
+    <button data-tab="rental" class="tab-btn px-3 py-2.5 border-b-2 border-transparent text-[var(--muted-foreground)] whitespace-nowrap">4. Alquiler &amp; Insumos</button>
+    <button data-tab="fleet" class="tab-btn px-3 py-2.5 border-b-2 border-transparent text-[var(--muted-foreground)] whitespace-nowrap">5. Flota, Alertas &amp; CAPEX</button>
+  </nav>
+
+  <main class="max-w-7xl mx-auto p-4 space-y-4">
+    <!-- Bienvenida breve -->
+    <div class="rounded-2xl border p-3.5 text-xs shadow-sm" style="background:color-mix(in srgb, var(--primary) 6%, var(--card));border-color:color-mix(in srgb, var(--primary) 24%, var(--border));">
+      <strong class="text-[var(--primary)]">¿Qué es EcoForraje Móvil?</strong>
+      Un vagón cerrado e isotérmico de <strong>5 × 2 metros</strong> que produce <strong>pasto fresco hidropónico (FVH) sin tierra los 365 días del año</strong>, sin depender de lluvias ni heladas y <strong>ahorrando hasta un 90% de agua</strong> frente al pastoreo tradicional.
+    </div>
+
+    <!-- Offline Banner -->
+    <div id="offlineBanner" class="hidden rounded-2xl border p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs shadow-sm" style="background:color-mix(in srgb, var(--warning) 8%, var(--card));border-color:color-mix(in srgb, var(--warning) 36%, var(--border));">
+      <div>
+        <strong class="text-[var(--warning)]">Sin conexión en tiempo real</strong> — El riego automático local sigue funcionando con normalidad.
+        <span class="ml-2 font-mono text-[var(--muted-foreground)]">Búfer FIFO local: <strong id="fifoCount" class="text-[var(--foreground)]">0</strong> registros</span>
+      </div>
+      <button id="btnReconnect" type="button" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold">Restablecer Señal 4G (TC-02)</button>
+    </div>
+
+    <!-- TAB 1: DASHBOARD -->
+    <section id="panel-dashboard" class="tab-panel space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 class="text-lg font-bold">Monitoreo del Vagón en Tiempo Real</h1>
+          <p id="unitMeta" class="text-xs text-[var(--muted-foreground)]">Vagón isotérmico cerrado 5×2 m (10 m²) · 140 bandejas · ~120 kg/día</p>
+        </div>
+        <div class="flex gap-2">
+          <button id="btnIrrigate" type="button" class="text-xs px-3.5 py-1.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold shadow-sm">Activar Riego Nebulizado</button>
+          <button id="btnReset" type="button" class="text-xs px-3.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--card)] font-semibold">Restaurar Normalidad</button>
+        </div>
+      </div>
+
+      <!-- Guía rápida -->
+      <div class="rounded-2xl border p-4 text-xs space-y-2" style="background:color-mix(in srgb, var(--content) 60%, var(--card));border-color:color-mix(in srgb, var(--border) 80%, transparent);">
+        <div class="font-bold text-[var(--primary)] text-sm">¿Qué estás viendo aquí? (Guía rápida)</div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-[var(--muted-foreground)]">
+          <div><strong class="text-[var(--foreground)]">1. Clima ideal (15–28 °C y ≥70% humedad):</strong><br />Mantiene los brotes frescos y húmedos para crecer sanos sin desarrollar hongos.</div>
+          <div><strong class="text-[var(--foreground)]">2. Sensores duales (doble control):</strong><br />Dos sensores se vigilan entre sí; si la humedad descalibra uno (Δ &gt; 5 °C), el sistema avisa para evitar lecturas falsas.</div>
+          <div><strong class="text-[var(--foreground)]">3. Cerebro local (ESP32 + memoria FIFO 7 días):</strong><br />Si se corta el 4G, riega igual con su reloj interno (RTC) y guarda los datos en fila (FIFO) hasta 7 días para enviarlos al reconectar.</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="rounded-2xl border p-4 shadow-sm" style="background:color-mix(in srgb, var(--chart-1) 6%, var(--card));border-color:color-mix(in srgb, var(--chart-1) 20%, var(--border));box-shadow:0 2px 12px color-mix(in srgb, var(--foreground) 4%, transparent);">
+          <div class="text-xs text-[var(--muted-foreground)]">Temperatura Interna (Sensores Duales)</div>
+          <div id="kpiTemp" class="text-2xl font-bold font-mono tabular-nums mt-1">21.5 °C</div>
+          <div id="kpiTempMeta" class="text-xs text-[var(--muted-foreground)] mt-1">Sensor 1: 21.4 °C · Sensor 2: 21.6 °C · Ideal 15–28 °C</div>
+        </div>
+        <div class="rounded-2xl border p-4 shadow-sm" style="background:color-mix(in srgb, var(--chart-2) 7%, var(--card));border-color:color-mix(in srgb, var(--chart-2) 22%, var(--border));box-shadow:0 2px 12px color-mix(in srgb, var(--foreground) 4%, transparent);">
+          <div class="text-xs text-[var(--muted-foreground)]">Humedad Relativa (Riego Nebulizado)</div>
+          <div id="kpiHum" class="text-2xl font-bold font-mono tabular-nums mt-1">82 %</div>
+          <div id="kpiHumMeta" class="text-xs text-[var(--muted-foreground)] mt-1">Mínimo ideal 70% · Rocío automático c/ 3 h</div>
+        </div>
+        <div class="rounded-2xl border p-4 shadow-sm" style="background:color-mix(in srgb, var(--success) 6%, var(--card));border-color:color-mix(in srgb, var(--success) 22%, var(--border));box-shadow:0 2px 12px color-mix(in srgb, var(--foreground) 4%, transparent);">
+          <div class="text-xs text-[var(--muted-foreground)]">Tanque de Reserva (300 L) y Red</div>
+          <div id="kpiWater" class="text-2xl font-bold font-mono tabular-nums mt-1">94 %</div>
+          <div id="kpiWaterMeta" class="text-xs text-[var(--muted-foreground)] mt-1">Red principal OK · Ahorra 90% de agua</div>
+        </div>
+        <div class="rounded-2xl border p-4 shadow-sm" style="background:color-mix(in srgb, var(--primary) 5%, var(--card));border-color:color-mix(in srgb, var(--primary) 20%, var(--border));box-shadow:0 2px 12px color-mix(in srgb, var(--foreground) 4%, transparent);">
+          <div class="text-xs text-[var(--muted-foreground)]">Batería UPS &amp; Cerebro Local (ESP32)</div>
+          <div id="kpiUps" class="text-2xl font-bold font-mono tabular-nums mt-1">100 %</div>
+          <div id="kpiUpsMeta" class="text-xs text-[var(--muted-foreground)] mt-1">Luz 220V OK · UPS 6–8 h p/ ESP32 y reloj RTC</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4" style="box-shadow:0 2px 14px color-mix(in srgb, var(--foreground) 4%, transparent);">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm font-bold">Evolución Clima Últimas 24 h (Nube InfluxDB / Memoria FIFO)</span>
+            <span id="diagBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full text-[var(--success)]" style="background:color-mix(in srgb, var(--success) 8%, transparent);">Sensores Duales OK</span>
+          </div>
+          <svg id="telemetrySvg" class="w-full h-48" viewBox="0 0 680 200" preserveAspectRatio="none"></svg>
+          <div class="flex flex-wrap gap-4 text-xs text-[var(--muted-foreground)] mt-2">
+            <span><strong class="text-[var(--chart-1)]">●</strong> Temperatura (°C) — Banda verde = zona ideal 15–28 °C</span>
+            <span><strong class="text-[var(--chart-2)]">●</strong> Humedad (%) — Si baja de 70% (&gt;30 min), riega de emergencia</span>
+          </div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4" style="box-shadow:0 2px 14px color-mix(in srgb, var(--foreground) 4%, transparent);">
+          <div class="text-sm font-bold mb-3">Equipos del Vagón (Qué hace cada uno)</div>
+          <div id="actuatorsBox" class="space-y-2 text-xs"></div>
+          <p class="text-[11px] text-[var(--muted-foreground)] mt-2.5 leading-relaxed">
+            <strong>¿Por qué la UPS apaga luces y extractores en un apagón?</strong> Para cuidar la batería 6–8 h manteniendo encendido el cerebro ESP32 y su reloj (RTC) sin perder horarios de riego.
+          </p>
+        </div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4" style="box-shadow:0 2px 14px color-mix(in srgb, var(--foreground) 4%, transparent);">
+        <div class="text-sm font-bold">Simulador de Emergencias en Campo (Pruebas TC-01 a TC-06 + Seguridad)</div>
+        <p class="text-xs text-[var(--muted-foreground)] mb-3">Hacé clic en cualquier falla para ver: <strong>Qué ocurre → Cómo se protege el cultivo automáticamente</strong>.</p>
+        <div id="tcContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PRODUCTION -->
+    <section id="panel-production" class="tab-panel hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 class="text-lg font-bold">Ciclo FVH y Cosecha Diaria (De la semilla al pasto en 7 días)</h1>
+          <p class="text-xs text-[var(--muted-foreground)]">Paso a paso ordenado (máquina de estados) sin saltear etapas para evitar hongos · Punto justo: ≥ 20 cm</p>
+        </div>
+        <button id="btnAdvanceDay" type="button" class="text-xs px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold">Simular Avance +1 Día</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 text-xs">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 shadow-sm"><div class="font-bold text-[var(--primary)]">1. Selección y Lavado</div><div class="text-[var(--muted-foreground)] mt-0.5">Elimina impurezas y previene hongos desde el inicio.</div></div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 shadow-sm"><div class="font-bold text-[var(--primary)]">2. Germinación Oscura</div><div class="text-[var(--muted-foreground)] mt-0.5">Días 1–3 sin luz para estimular primero una raíz fuerte.</div></div>
+        <div class="rounded-xl border p-3 shadow-sm" style="background:color-mix(in srgb, var(--primary) 7%, var(--card));border-color:color-mix(in srgb, var(--primary) 36%, var(--border));"><div class="font-bold text-[var(--primary)]">3. Crecimiento Verde</div><div class="text-[var(--muted-foreground)] mt-0.5">Días 4–7 con LED para activar la fotosíntesis y dar pasto nutritivo.</div></div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 shadow-sm"><div class="font-bold text-[var(--primary)]">4. Cosecha (≥ 20 cm)</div><div class="text-[var(--muted-foreground)] mt-0.5">Colchón de raíces blancas y brotes en su máximo valor nutricional.</div></div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 shadow-sm"><div class="font-bold text-[var(--primary)]">5. Sanitización</div><div class="text-[var(--muted-foreground)] mt-0.5">Lavar bandeja y trampa de sólidos protege el siguiente lote.</div></div>
+      </div>
+
+      <div class="rounded-2xl border p-4 text-xs space-y-2" style="background:color-mix(in srgb, var(--content) 60%, var(--card));border-color:color-mix(in srgb, var(--border) 80%, transparent);">
+        <div class="font-bold text-[var(--primary)] text-sm">Paso a paso de la cosecha diaria (Guía práctica para el operario)</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-[var(--muted-foreground)]">
+          <div><strong class="text-[var(--foreground)]">1. Revisar altura:</strong> Comprobá ≥ 20 cm, raíces blancas y olor fresco.</div>
+          <div><strong class="text-[var(--foreground)]">2. Entregar al rodeo:</strong> Retirá el colchón entero (raíz + brote) para los animales.</div>
+          <div><strong class="text-[var(--foreground)]">3. Lavar y drenar:</strong> Sanitizá la bandeja y revisá la trampa de sólidos del desagüe.</div>
+          <div><strong class="text-[var(--foreground)]">4. Resembrar y registrar:</strong> Cargá semilla lavada y tocá <em>"Cosechar y Sanitizar"</em>.</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4" style="box-shadow:0 2px 14px color-mix(in srgb, var(--foreground) 4%, transparent);">
+          <div class="text-sm font-bold mb-3">Niveles en Rotación Continua (140 bandejas)</div>
+          <div id="racksBox" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4" style="box-shadow:0 2px 14px color-mix(in srgb, var(--foreground) 4%, transparent);">
+          <div class="text-sm font-bold mb-1">Historial de Cosechas</div>
+          <div class="text-xs text-[var(--muted-foreground)] mb-3">Acumulado: <strong id="totalKg" class="font-mono text-[var(--foreground)]">0 kg</strong></div>
+          <table class="w-full text-xs">
+            <thead><tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] text-left"><th class="py-1.5">Hora</th><th>Nivel</th><th>Grano</th><th>Peso</th></tr></thead>
+            <tbody id="harvestBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CALCULATOR -->
+    <section id="panel-calculator" class="tab-panel hidden space-y-4">
+      <div>
+        <h1 class="text-lg font-bold">Calculadora Agronómica y Simulador de Ajuste</h1>
+        <p class="text-xs text-[var(--muted-foreground)]">Calculá el pasto fresco diario de tu rodeo, el ahorro de agua (90%) y compará ajuste por IPC vs. Hedge Agrícola.</p>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3" style="box-shadow:0 2px 14px color-mix(in srgb, var(--foreground) 4%, transparent);">
+          <div class="text-sm font-bold">1. Rodeo a Alimentar</div>
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <label class="block">Bovinos (12 kg/día)
+              <input id="inCows" type="number" min="0" value="8" class="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-1.5 font-mono" />
+            </label>
+            <label class="block">Equinos (9 kg/día)
+              <input id="inHorses" type="number" min="0" value="2" class="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-1.5 font-mono" />
+            </label>
+            <label class="block">Ovinos/Caprinos (3.5 kg/día)
+              <input id="inSheep" type="number" min="0" value="0" class="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-1.5 font-mono" />
+            </label>
+            <label class="block">Aves/Conejos (0.22 kg/día)
+              <input id="inPoultry" type="number" min="0" value="0" class="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-1.5 font-mono" />
+            </label>
+          </div>
+          <div class="space-y-2 pt-2 border-t border-[var(--border)] text-xs">
+            <div class="flex justify-between p-2 rounded-lg" style="background:color-mix(in srgb, var(--content) 60%, var(--card));"><span>Demanda diaria FVH</span><strong id="outDemand" class="font-mono">114 kg/día</strong></div>
+            <div class="flex justify-between p-2 rounded-lg" style="background:color-mix(in srgb, var(--content) 60%, var(--card));"><span>Vagones 5×2m (120 kg/día c/u)</span><strong id="outUnits" class="font-mono">1 vagón (10 m²)</strong></div>
+            <div class="flex justify-between p-2 rounded-lg" style="background:color-mix(in srgb, var(--content) 60%, var(--card));"><span>Costo por kilo (canon ÷ 3.600 kg)</span><strong id="outCostKg" class="font-mono">$0.18 USD/kg</strong></div>
+            <div class="flex justify-between p-2 rounded-lg" style="background:color-mix(in srgb, var(--success) 7%, var(--card));"><span>Agua ahorrada (90% vs pastoreo)</span><strong id="outWater" class="font-mono text-[var(--success)]">~38,880 L/mes</strong></div>
+          </div>
+          <div class="p-2.5 rounded-xl border text-[11.5px] text-[var(--muted-foreground)] leading-relaxed" style="background:color-mix(in srgb, var(--content) 55%, var(--card));border-color:color-mix(in srgb, var(--border) 75%, transparent);">
+            <strong class="text-[var(--foreground)]">¿Qué significa esta equivalencia?</strong> Un vagón de <strong>10 m²</strong> produce <strong>120 kg/día</strong> (3.600 kg/mes), equivalente a varias hectáreas de pastoreo tradicional, pero sin depender de lluvias. El <strong>~$0.18 USD/kg</strong> resulta de dividir el alquiler ($650) entre 3.600 kg para compararlo con fardo o balanceado.
+          </div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3" style="box-shadow:0 2px 14px color-mix(in srgb, var(--foreground) 4%, transparent);">
+          <div class="text-sm font-bold">2. Simulador del Alquiler (Base $650 USD/mes)</div>
+          <div class="grid grid-cols-1 gap-2.5 text-xs">
+            <label class="block">Variación Trimestral IPC — Inflación general (%)
+              <input id="inIpc" type="number" step="0.5" value="8.5" class="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-1.5 font-mono" />
+            </label>
+            <label class="block">Variación Valor Producto (kg novillo / litro leche %)
+              <input id="inSteerPct" type="number" step="0.5" value="6.0" class="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-1.5 font-mono" />
+            </label>
+            <label class="block">Precio referencia novillo vivo (USD/kg)
+              <input id="inSteerPrice" type="number" step="0.1" value="2.1" class="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-1.5 font-mono" />
+            </label>
+          </div>
+          <div class="space-y-2 pt-2 border-t border-[var(--border)] text-xs">
+            <div class="flex justify-between p-2 rounded-lg" style="background:color-mix(in srgb, var(--content) 60%, var(--card));"><span>Opción A — Ajuste IPC (inflación)</span><strong id="outOptA" class="font-mono">$705.25 USD/mes</strong></div>
+            <div class="flex justify-between p-2 rounded-lg" style="background:color-mix(in srgb, var(--primary) 6%, var(--card));"><span>Opción B — Hedge Agrícola (Valor Producto)</span><strong id="outOptB" class="font-mono">$689.00 USD/mes</strong></div>
+          </div>
+          <div class="p-2.5 rounded-xl border text-[11.5px] text-[var(--muted-foreground)] leading-relaxed" style="background:color-mix(in srgb, var(--primary) 5%, var(--card));border-color:color-mix(in srgb, var(--primary) 22%, var(--border));">
+            <strong class="text-[var(--primary)]">IPC vs. Hedge Agrícola:</strong> La <strong>Opción A</strong> sigue la inflación general de precios. La <strong>Opción B (Hedge Agrícola)</strong> ata la cuota a kilos de novillo o litros de leche: así protege el bolsillo del productor acompañando el precio real de su propia producción.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: RENTAL & SUPPLIES -->
+    <section id="panel-rental" class="tab-panel hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 class="text-lg font-bold">Alquiler Transparente, Contrato e Insumos</h1>
+          <p class="text-xs text-[var(--muted-foreground)]">Cero inversión inicial de compra · Mantenimiento bimestral incluido · Reposición de piezas ≤ 72 h hábiles</p>
+        </div>
+        <button id="btnWaSupport" type="button" class="text-xs px-3.5 py-1.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold shadow-sm">Soporte Directo WhatsApp / SMS</button>
+      </div>
+
+      <div class="rounded-2xl border p-4 text-xs grid grid-cols-1 md:grid-cols-3 gap-3 text-[var(--muted-foreground)]" style="background:color-mix(in srgb, var(--content) 60%, var(--card));border-color:color-mix(in srgb, var(--border) 80%, transparent);">
+        <div><strong class="text-[var(--foreground)]">Cero inversión inicial:</strong> No comprás el vagón ($9.000 USD); lo alquilás listo para producir con un pago mensual del 1 al 10.</div>
+        <div><strong class="text-[var(--foreground)]">Mantenimiento bimestral incluido:</strong> Cada 2 meses revisamos bombas, filtros, sensores y LED sin cargo extra.</div>
+        <div><strong class="text-[var(--foreground)]">Reposición en ≤ 72 h hábiles:</strong> Si una pieza crítica falla, la reemplazamos en hasta 72 h hábiles para cuidar tu rodeo.</div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2 text-xs" style="box-shadow:0 2px 14px color-mix(in srgb, var(--foreground) 4%, transparent);">
+          <div class="text-sm font-bold mb-2">Estado Contractual (<span id="contractUnit">VAG-01</span>)</div>
+          <div class="flex justify-between py-1.5 border-b border-[var(--border)]"><span>Inversión de compra inicial</span><strong class="text-[var(--success)]">$0 USD (Alquiler)</strong></div>
+          <div class="flex justify-between py-1.5 border-b border-[var(--border)]"><span>Canon mensual base</span><strong class="font-mono">$650 USD / mes</strong></div>
+          <div class="flex justify-between py-1.5 border-b border-[var(--border)]"><span>Plazo de locación</span><strong>24 meses (renovación auto)</strong></div>
+          <div class="flex justify-between py-1.5 border-b border-[var(--border)]"><span>Modalidad de ajuste</span><strong id="contractIdx">Opción B — Hedge Agrícola</strong></div>
+          <div class="flex justify-between py-1.5 border-b border-[var(--border)]"><span>Próximo mantenimiento incluido</span><strong class="font-mono">18/01/2027 (Bimestral)</strong></div>
+          <div class="flex justify-between py-1.5"><span>Rescisión anticipada</span><span class="text-[var(--muted-foreground)]">Desde mes 6 · 60 días preaviso (2 meses)</span></div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 text-xs" style="box-shadow:0 2px 14px color-mix(in srgb, var(--foreground) 4%, transparent);">
+          <div class="text-sm font-bold mb-1">Pedido de Semillas y Nutrientes (Insumos Probados)</div>
+          <p class="text-[11.5px] text-[var(--muted-foreground)] mb-2.5">Semilla tratada (&gt;90% germinación) para evitar hongos y asegurar 120 kg/día.</p>
+          <form id="supForm" class="space-y-2.5">
+            <select id="supSeed" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-1.5">
+              <option>Cebada Forrajera Tratada (25 kg)</option>
+              <option>Avena Blanca Alta Germinación (25 kg)</option>
+              <option>Maíz Forrajero (25 kg)</option>
+              <option>Trigo Forrajero (25 kg)</option>
+            </select>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="supQty" type="number" min="1" value="4" class="rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-1.5 font-mono" />
+              <select id="supNut" class="rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-1.5">
+                <option>Kit Nutrientes Orgánicos (10L)</option>
+                <option>Solo semillas</option>
+              </select>
+            </div>
+            <button type="submit" class="w-full py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold">Solicitar Reposición con Próxima Visita</button>
+          </form>
+          <div id="supOrders" class="mt-3 space-y-1 text-[var(--muted-foreground)]">Sin pedidos pendientes. Se entregan en la próxima visita técnica sin flete extra.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: FLEET & ECONOMICS -->
+    <section id="panel-fleet" class="tab-panel hidden space-y-4">
+      <div>
+        <h1 class="text-lg font-bold">Panel de Flota, Alertas y Economía del Negocio</h1>
+        <p class="text-xs text-[var(--muted-foreground)]">Garantía de reemplazo de piezas ≤ 72 h hábiles · Estructura financiera clara por vagón 5×2 m</p>
+      </div>
+
+      <div class="rounded-2xl border p-4 text-xs space-y-2" style="background:color-mix(in srgb, var(--content) 60%, var(--card));border-color:color-mix(in srgb, var(--border) 80%, transparent);">
+        <div class="font-bold text-[var(--primary)] text-sm">¿Qué significa cada concepto financiero?</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-[var(--muted-foreground)]">
+          <div><strong class="text-[var(--foreground)]">CAPEX ($9.000 USD):</strong> Lo que cuesta fabricar y equipar un vagón completo desde cero.</div>
+          <div><strong class="text-[var(--foreground)]">OPEX ($400 USD/mes):</strong> Gasto mensual de mantenerlo en campo (4G, mantenimiento, seguro, desgaste).</div>
+          <div><strong class="text-[var(--foreground)]">Canon ($650 USD/mes):</strong> Alquiler mensual que paga el productor por usar la unidad con soporte.</div>
+          <div><strong class="text-[var(--foreground)]">Margen Bruto ($250 USD/mes):</strong> Lo que gana EcoForraje por unidad al mes (Canon menos OPEX = ~38,4%).</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="rounded-2xl border p-4 shadow-sm" style="background:color-mix(in srgb, var(--chart-1) 5%, var(--card));border-color:color-mix(in srgb, var(--chart-1) 18%, var(--border));"><div class="text-xs text-[var(--muted-foreground)]">CAPEX (Fabricar vagón)</div><div class="text-xl font-bold font-mono mt-1">$9,000 USD</div><div class="text-xs text-[var(--muted-foreground)]">Amortiza en 36m ($250/mes)</div></div>
+        <div class="rounded-2xl border p-4 shadow-sm" style="background:color-mix(in srgb, var(--chart-2) 6%, var(--card));border-color:color-mix(in srgb, var(--chart-2) 18%, var(--border));"><div class="text-xs text-[var(--muted-foreground)]">OPEX (Gasto mensual campo)</div><div class="text-xl font-bold font-mono mt-1">$400 USD</div><div class="text-xs text-[var(--muted-foreground)]">4G, Mant., Seguro, Amort.</div></div>
+        <div class="rounded-2xl border p-4 shadow-sm" style="background:color-mix(in srgb, var(--primary) 5%, var(--card));border-color:color-mix(in srgb, var(--primary) 18%, var(--border));"><div class="text-xs text-[var(--muted-foreground)]">Canon (Alquiler mensual)</div><div class="text-xl font-bold font-mono mt-1">$650 USD</div><div class="text-xs text-[var(--muted-foreground)]">Ajuste IPC o Hedge Agrícola</div></div>
+        <div class="rounded-2xl border p-4 shadow-sm" style="background:color-mix(in srgb, var(--success) 7%, var(--card));border-color:color-mix(in srgb, var(--success) 24%, var(--border));"><div class="text-xs text-[var(--muted-foreground)]">Margen Bruto (Ganancia)</div><div class="text-xl font-bold font-mono text-[var(--success)] mt-1">$250 USD</div><div class="text-xs text-[var(--muted-foreground)]">~38.4% por vagón al mes</div></div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4" style="box-shadow:0 2px 14px color-mix(in srgb, var(--foreground) 4%, transparent);">
+        <div class="text-sm font-bold mb-2">Bitácora de Alertas e Incidencias</div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs">
+            <thead><tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] text-left"><th class="py-2">Hora</th><th>Unidad</th><th>Severidad</th><th>Evento</th></tr></thead>
+            <tbody id="alertsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="fixed bottom-4 right-4 px-3.5 py-2 rounded-lg bg-[var(--foreground)] text-[var(--background)] text-xs font-medium opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <script>
+    (() => {
+      const CASES = [
+        { id: "TC-01", title: "Corte total 4G", desc: "Qué ocurre: Se cae internet. → Cómo se protege: El ESP32 riega igual con su reloj (RTC) y guarda datos hasta 7 días en memoria FIFO." },
+        { id: "TC-02", title: "Reconexión + Volcado", desc: "Qué ocurre: Vuelve la señal 4G. → Cómo se protege: La memoria FIFO envía en orden los datos guardados a la nube sin saturar." },
+        { id: "TC-03", title: "Corte de agua red", desc: "Qué ocurre: Se corta el agua de la chacra. → Cómo se protege: Cambia automáticamente al tanque de reserva de 300 L y avisa." },
+        { id: "TC-04", title: "Falla bomba principal", desc: "Qué ocurre: La bomba deja de tirar agua. → Cómo se protege: El sensor de caudal activa la bomba secundaria de respaldo." },
+        { id: "TC-05", title: "Apagón eléctrico (UPS)", desc: "Qué ocurre: Corte de luz 220V. → Cómo se protege: La UPS apaga LED/extractores para durar 6–8 h cuidando ESP32, reloj RTC y riego." },
+        { id: "TC-06", title: "Vuelta de luz", desc: "Qué ocurre: Vuelve la energía 220V. → Cómo se protege: Chequea automáticamente actuadores y retoma el ciclo sin perder turnos." },
+        { id: "RF-02", title: "Ola de calor (>28°C)", desc: "Qué ocurre: Calor interno > 28 °C. → Cómo se protege: Extractores al 100%, baliza exterior y alerta por SMS/WhatsApp." },
+        { id: "SEC-01", title: "Sensor dual Δ>5°C", desc: "Qué ocurre: Un sensor se descalibra por humedad. → Cómo se protege: El doble control detecta la diferencia (>5 °C) y evita lecturas falsas." },
+        { id: "HUM-70", title: "Humedad <70%", desc: "Qué ocurre: Aire muy seco (<70% por >30 min). → Cómo se protege: Abre válvula de emergencia y avisa a soporte técnico." }
+      ];
+
+      const makeRacks = () => [
+        { id: "N-01", trays: 20, grain: "Cebada", day: 7, stage: "Cosecha y Entrega", cm: 22, kg: 20 },
+        { id: "N-02", trays: 20, grain: "Avena", day: 7, stage: "Cosecha y Entrega", cm: 21, kg: 20 },
+        { id: "N-03", trays: 20, grain: "Maíz", day: 6, stage: "Crecimiento Verde", cm: 17, kg: 19 },
+        { id: "N-04", trays: 20, grain: "Cebada", day: 5, stage: "Crecimiento Verde", cm: 14, kg: 20 },
+        { id: "N-05", trays: 20, grain: "Trigo", day: 4, stage: "Crecimiento Verde", cm: 10, kg: 18 },
+        { id: "N-06", trays: 20, grain: "Cebada", day: 3, stage: "Germinación Oscura", cm: 5, kg: 20 },
+        { id: "N-07", trays: 20, grain: "Avena", day: 1, stage: "Germinación Oscura", cm: 1, kg: 20 }
+      ];
+
+      const state = {
+        unitId: "VAG-01",
+        scenario: null,
+        units: {
+          "VAG-01": {
+            meta: "Chacra La Esperanza · 5×2×2.40 m · 140 bandejas · 120 kg/día",
+            idx: "Opción B — Hedge Agrícola (kg novillo)",
+            t1: 21.4, t2: 21.6, hum: 82, water: 94, ups: 100,
+            online: true, grid: true, mains: true, irr: false, led: true, ext: 40, pumpOk: true, fifo: 0,
+            racks: makeRacks(),
+            logs: [{ time: "Ayer 07:30", level: "N-01", grain: "Cebada", kg: 20 }],
+            totalKg: 20,
+            hist: Array.from({ length: 24 }, (_, i) => ({ h: `${String(i).padStart(2,"0")}:00`, t: +(20.6 + Math.sin(i/3.5)*2).toFixed(1), hm: Math.round(80 + Math.cos(i/4)*5) }))
+          },
+          "VAG-02": {
+            meta: "Club Hípico San Martín · 5×2×2.40 m · 140 bandejas · 120 kg/día",
+            idx: "Opción A — Ajuste Trimestral IPC",
+            t1: 22.8, t2: 22.9, hum: 79, water: 88, ups: 100,
+            online: true, grid: true, mains: true, irr: true, led: true, ext: 50, pumpOk: true, fifo: 0,
+            racks: makeRacks(),
+            logs: [{ time: "Hoy 06:45", level: "N-01", grain: "Avena", kg: 21 }],
+            totalKg: 21,
+            hist: Array.from({ length: 24 }, (_, i) => ({ h: `${String(i).padStart(2,"0")}:00`, t: +(21.4 + Math.sin(i/3)*2.2).toFixed(1), hm: Math.round(78 + Math.cos(i/3.5)*5) }))
+          }
+        },
+        alerts: [{ time: "08:15", unit: "VAG-02", sev: "Info", msg: "Ciclo de riego nebulizado ejecutado (cada 3h) — OK" }],
+        orders: []
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const u = () => state.units[state.unitId];
+
+      function toast(txt) {
+        const el = $("toast");
+        el.textContent = txt;
+        el.style.opacity = "1";
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => { el.style.opacity = "0"; }, 2800);
+      }
+
+      function pushAlert(sev, msg) {
+        const d = new Date();
+        const tm = `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+        state.alerts.unshift({ time: tm, unit: state.unitId, sev, msg });
+        if (state.alerts.length > 12) state.alerts.pop();
+      }
+
+      function runCase(id) {
+        const cur = u();
+        state.scenario = id;
+        if (id === "TC-01") { cur.online = false; cur.fifo += 18; pushAlert("Alerta", "TC-01: Señal 4G caída. ESP32 autónomo + búfer FIFO."); }
+        if (id === "TC-02") { cur.online = true; const f = cur.fifo || 20; cur.fifo = 0; pushAlert("Info", `TC-02: Señal 4G restaurada (${f} registros volcados).`); }
+        if (id === "TC-03") { cur.mains = false; cur.water = 68; pushAlert("Alerta", "TC-03: Red hídrica caída. Tanque auxiliar 300 L en uso."); }
+        if (id === "TC-04") { cur.pumpOk = false; cur.irr = true; pushAlert("Crítica", "TC-04: Falla bomba principal. Bomba secundaria activa."); }
+        if (id === "TC-05") { cur.grid = false; cur.led = false; cur.ext = 0; cur.ups = 84; pushAlert("Crítica", "TC-05: Corte 220V. UPS alimenta solo ESP32/RTC/sensores."); }
+        if (id === "TC-06") { cur.grid = true; cur.led = true; cur.ext = 45; cur.ups = 100; pushAlert("Info", "TC-06: Red 220V restablecida y autodiagnóstico OK."); }
+        if (id === "RF-02") { cur.t1 = 29.7; cur.t2 = 29.5; cur.ext = 100; pushAlert("Crítica", "RF-02: Temp > 28°C. Extractores 100% + SMS/WhatsApp."); }
+        if (id === "SEC-01") { cur.t1 = 21.8; cur.t2 = 28.1; pushAlert("Alerta", "Sensores duales Δ > 5°C: sensor descalibrado."); }
+        if (id === "HUM-70") { cur.hum = 64; cur.irr = true; pushAlert("Crítica", "Humedad < 70% (>30 min): Electroválvula emergencia abierta."); }
+        toast(`Escenario ${id} aplicado`);
+        render();
+      }
+
+      function smoothSvgPath(pts) {
+        if (pts.length < 2) return "";
+        let d = `M${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const p0 = pts[Math.max(0, i - 1)];
+          const p1 = pts[i];
+          const p2 = pts[i + 1];
+          const p3 = pts[Math.min(pts.length - 1, i + 2)];
+          const cp1x = p1.x + (p2.x - p0.x) / 6;
+          const cp1y = p1.y + (p2.y - p0.y) / 6;
+          const cp2x = p2.x - (p3.x - p1.x) / 6;
+          const cp2y = p2.y - (p3.y - p1.y) / 6;
+          d += ` C${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`;
+        }
+        return d;
+      }
+
+      function renderChart() {
+        const cur = u();
+        const svg = $("telemetrySvg");
+        const w = 680, h = 200, pL = 36, pR = 14, pT = 14, pB = 24;
+        const iW = w - pL - pR, iH = h - pT - pB, baseY = pT + iH;
+        const x = (i) => pL + (i / (cur.hist.length - 1)) * iW;
+        const yT = (t) => pT + iH - ((Math.min(35, Math.max(10, t)) - 10) / 25) * iH;
+        const yH = (hm) => pT + iH - ((Math.min(100, Math.max(40, hm)) - 40) / 60) * iH;
+
+        const ptsT = cur.hist.map((d, i) => ({ x: x(i), y: yT(d.t), h: d.h }));
+        const ptsH = cur.hist.map((d, i) => ({ x: x(i), y: yH(d.hm), h: d.h }));
+
+        const pTemp = smoothSvgPath(ptsT);
+        const pHum = smoothSvgPath(ptsH);
+        const areaTemp = `${pTemp} L${ptsT[ptsT.length - 1].x.toFixed(1)},${baseY.toFixed(1)} L${ptsT[0].x.toFixed(1)},${baseY.toFixed(1)} Z`;
+        const areaHum = `${pHum} L${ptsH[ptsH.length - 1].x.toFixed(1)},${baseY.toFixed(1)} L${ptsH[0].x.toFixed(1)},${baseY.toFixed(1)} Z`;
+        const y28 = yT(28).toFixed(1), y15 = yT(15).toFixed(1);
+        const gridLevels = [15, 20, 25, 30];
+
+        const drawDots = (pts, color) => pts
+          .filter((_, i) => i % 3 === 0 || i === pts.length - 1)
+          .map((pt, idx, arr) => idx === arr.length - 1
+            ? `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="5.5" fill="${color}" fill-opacity="0.18" />
+               <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="3.2" fill="var(--card)" stroke="${color}" stroke-width="2" />`
+            : `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="2.4" fill="var(--card)" stroke="${color}" stroke-width="1.5" opacity="0.9" />`
+          ).join("");
+
+        svg.innerHTML = `
+          <defs>
+            <linearGradient id="svgTempGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="var(--chart-1)" stop-opacity="0.22" />
+              <stop offset="100%" stop-color="var(--chart-1)" stop-opacity="0.01" />
+            </linearGradient>
+            <linearGradient id="svgHumGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="var(--chart-2)" stop-opacity="0.16" />
+              <stop offset="100%" stop-color="var(--chart-2)" stop-opacity="0.01" />
+            </linearGradient>
+            <linearGradient id="svgSafeGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="var(--success)" stop-opacity="0.09" />
+              <stop offset="100%" stop-color="var(--success)" stop-opacity="0.03" />
+            </linearGradient>
+          </defs>
+          ${gridLevels.map((lvl) => {
+            const gy = yT(lvl).toFixed(1);
+            return `<line x1="${pL}" y1="${gy}" x2="${w - pR}" y2="${gy}" stroke="var(--border)" stroke-opacity="0.25" stroke-width="1" />`;
+          }).join("")}
+          <rect x="${pL}" y="${y28}" width="${iW}" height="${(y15 - y28).toFixed(1)}" rx="4" fill="url(#svgSafeGrad)" />
+          <line x1="${pL}" y1="${y28}" x2="${w-pR}" y2="${y28}" stroke="var(--warning)" stroke-opacity="0.5" stroke-dasharray="4 4" />
+          <line x1="${pL}" y1="${y15}" x2="${w-pR}" y2="${y15}" stroke="var(--warning)" stroke-opacity="0.5" stroke-dasharray="4 4" />
+          <text x="4" y="${Number(y28)+4}" fill="var(--muted-foreground)" font-size="10">28°C</text>
+          <text x="4" y="${Number(y15)+4}" fill="var(--muted-foreground)" font-size="10">15°C</text>
+          <path d="${areaHum}" fill="url(#svgHumGrad)" />
+          <path d="${areaTemp}" fill="url(#svgTempGrad)" />
+          <path d="${pHum}" fill="none" stroke="var(--chart-2)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" opacity="0.88" />
+          <path d="${pTemp}" fill="none" stroke="var(--chart-1)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+          ${drawDots(ptsH, "var(--chart-2)")}
+          ${drawDots(ptsT, "var(--chart-1)")}
+          ${cur.hist.filter((_, i) => i % 4 === 0).map((d, idx) => `<text x="${x(idx * 4).toFixed(1)}" y="${h - 5}" text-anchor="middle" fill="var(--muted-foreground)" font-size="9.5">${d.h}</text>`).join("")}
+        `;
+      }
+
+      function render() {
+        const cur = u();
+        $("unitMeta").textContent = cur.meta;
+        $("offlineBanner").classList.toggle("hidden", cur.online);
+        $("fifoCount").textContent = cur.fifo;
+        $("connText").textContent = cur.online ? "4G En Línea" : "Sin 4G (Cerebro Local Activo)";
+        const connTone = cur.online ? "var(--success)" : "var(--warning)";
+        $("connBadge").className = "inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full border";
+        $("connBadge").style.color = connTone;
+        $("connBadge").style.background = `color-mix(in srgb, ${connTone} 8%, var(--card))`;
+        $("connBadge").style.borderColor = `color-mix(in srgb, ${connTone} 25%, var(--border))`;
+
+        const avgT = ((cur.t1 + cur.t2) / 2).toFixed(1);
+        const diff = Math.abs(cur.t1 - cur.t2).toFixed(1);
+        const fault = Number(diff) > 5;
+        $("kpiTemp").textContent = `${avgT} °C`;
+        $("kpiTemp").className = "text-2xl font-bold font-mono tabular-nums mt-1 " + (Number(avgT) > 28 || Number(avgT) < 15 || fault ? "text-[var(--error)]" : "");
+        $("kpiTempMeta").textContent = `Sensor 1: ${cur.t1.toFixed(1)} °C · Sensor 2: ${cur.t2.toFixed(1)} °C (Δ ${diff} °C · Ideal 15–28 °C)`;
+        $("diagBadge").textContent = fault ? "Falla Sensor Dual (Δ > 5°C)" : "Sensores Duales OK";
+        const diagTone = fault ? "var(--error)" : "var(--success)";
+        $("diagBadge").className = "text-xs font-semibold px-2.5 py-0.5 rounded-full";
+        $("diagBadge").style.color = diagTone;
+        $("diagBadge").style.background = `color-mix(in srgb, ${diagTone} 8%, transparent)`;
+
+        $("kpiHum").textContent = `${cur.hum} %`;
+        $("kpiHum").className = "text-2xl font-bold font-mono tabular-nums mt-1 " + (cur.hum < 70 ? "text-[var(--error)]" : "");
+        $("kpiHumMeta").textContent = cur.hum < 70
+          ? "¡Alerta < 70%! Válvula de emergencia abierta"
+          : "Mínimo ideal 70% · Rocío automático c/ 3 h";
+        $("kpiWater").textContent = `${cur.water} %`;
+        $("kpiWaterMeta").textContent = cur.mains ? "Red activa · Ahorra 90% de agua" : "Red cortada · Usando tanque 300 L";
+        $("kpiUps").textContent = `${cur.ups} %`;
+        $("kpiUpsMeta").textContent = cur.grid ? "Luz 220V OK · UPS 6–8 h p/ ESP32 y reloj RTC" : "Apagón 220V · UPS cuida batería p/ riego";
+
+        const acts = [
+          ["Nebulización (rocío c/ 3 h)", cur.irr ? "ACTIVO (regando)" : "En espera (turno c/ 3h)"],
+          ["Bombas Duales (1 + 1 respaldo)", cur.pumpOk ? "Principal OK" : "Secundaria ACTIVA"],
+          ["Luces LED (sol días 4–7)", cur.led ? "Encendidas (fotosíntesis)" : "Apagadas (ahorro UPS)"],
+          ["Extractores (bajan calor >28°C)", `${cur.ext}% potencia`],
+          ["Drenaje / Trampa Sólidos", "Flujo limpio y libre"]
+        ];
+        $("actuatorsBox").innerHTML = acts.map(([k, v]) =>
+          `<div class="flex justify-between items-center p-2.5 rounded-xl border" style="background:color-mix(in srgb, var(--content) 65%, var(--card));border-color:color-mix(in srgb, var(--border) 75%, transparent);"><span>${k}</span><strong class="font-mono">${v}</strong></div>`
+        ).join("");
+
+        $("tcContainer").innerHTML = CASES.map((c) => {
+          const isAct = state.scenario === c.id;
+          const cardStyle = isAct
+            ? "background:color-mix(in srgb, var(--warning) 9%, var(--card));border-color:color-mix(in srgb, var(--warning) 42%, var(--border));"
+            : "background:color-mix(in srgb, var(--content) 60%, var(--card));border-color:color-mix(in srgb, var(--border) 80%, transparent);";
+          return `
+          <button type="button" data-tc="${c.id}" class="tc-btn text-left p-3 rounded-xl border transition-colors hover:border-[var(--primary)]" style="${cardStyle}">
+            <div class="text-xs font-bold text-[var(--primary)]">${c.id} · ${c.title}</div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${c.desc}</div>
+          </button>`;
+        }).join("");
+        document.querySelectorAll(".tc-btn").forEach((b) => b.addEventListener("click", () => runCase(b.dataset.tc)));
+
+        renderChart();
+
+        // Production
+        $("totalKg").textContent = `${cur.totalKg} kg`;
+        $("racksBox").innerHTML = cur.racks.map((r) => {
+          const ready = r.day >= 7;
+          const pct = Math.min(100, Math.round((r.day / 7) * 100));
+          const rackStyle = ready
+            ? "background:color-mix(in srgb, var(--success) 7%, var(--card));border-color:color-mix(in srgb, var(--success) 34%, var(--border));"
+            : "background:color-mix(in srgb, var(--content) 60%, var(--card));border-color:color-mix(in srgb, var(--border) 80%, transparent);";
+          return `
+            <div class="p-3.5 rounded-2xl border space-y-2 text-xs" style="${rackStyle}">
+              <div class="flex justify-between items-center"><strong>${r.id} · ${r.grain}</strong><span class="font-mono px-2 py-0.5 rounded-full" style="background:color-mix(in srgb, ${ready ? "var(--success)" : "var(--warning)"} 10%, transparent);color:${ready ? "var(--success)" : "var(--warning)"};">Día ${r.day}/7</span></div>
+              <div class="text-[var(--muted-foreground)]">${r.stage} · ${r.trays} bandejas · <strong class="font-mono text-[var(--foreground)]">${r.cm} cm</strong></div>
+              <div class="w-full h-1.5 rounded-full overflow-hidden" style="background:color-mix(in srgb, var(--border) 65%, transparent);"><div class="h-full rounded-full" style="width:${pct}%;background:linear-gradient(90deg, var(--primary), var(--success));"></div></div>
+              ${ready ? `<button data-rack="${r.id}" class="harvest-btn w-full py-1.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold">Lote Cosechado y Sanitizado (${r.kg} kg)</button>` : `<div class="text-[var(--muted-foreground)]">Lista en ${7 - r.day} día(s)</div>`}
+            </div>`;
+        }).join("");
+        document.querySelectorAll(".harvest-btn").forEach((b) => b.addEventListener("click", () => {
+          const r = cur.racks.find((x) => x.id === b.dataset.rack);
+          cur.logs.unshift({ time: "Hoy", level: r.id, grain: r.grain, kg: r.kg });
+          cur.totalKg += r.kg;
+          r.day = 1; r.stage = "Germinación Oscura"; r.cm = 1;
+          toast(`${r.id} cosechado (${r.kg} kg) y sanitizado`);
+          render();
+        }));
+        $("harvestBody").innerHTML = cur.logs.map((l) => `<tr class="border-b border-[var(--border)]"><td class="py-1.5 font-mono">${l.time}</td><td>${l.level}</td><td>${l.grain}</td><td class="font-mono">${l.kg} kg</td></tr>`).join("");
+
+        // Calculator
+        const demand = Math.round((Number($("inCows").value)||0)*12 + (Number($("inHorses").value)||0)*9 + (Number($("inSheep").value)||0)*3.5 + (Number($("inPoultry").value)||0)*0.22);
+        const units = Math.max(1, Math.ceil(demand / 120));
+        $("outDemand").textContent = `${demand} kg/día`;
+        $("outUnits").textContent = `${units} vagón${units > 1 ? "es" : ""} (10 m²)`;
+        $("outCostKg").textContent = `$${((units*650)/(units*3600)).toFixed(2)} USD/kg`;
+        $("outWater").textContent = `~${(units*38880).toLocaleString("es-AR")} L/mes`;
+        $("outOptA").textContent = `$${(650*(1+(Number($("inIpc").value)||0)/100)).toFixed(2)} USD/mes`;
+        const kgNov = Math.round(650 / Math.max(0.1, Number($("inSteerPrice").value)||2.1));
+        $("outOptB").textContent = `$${(650*(1+(Number($("inSteerPct").value)||0)/100)).toFixed(2)} USD/mes (≈ ${kgNov} kg novillo)`;
+
+        // Rental
+        $("contractUnit").textContent = state.unitId;
+        $("contractIdx").textContent = cur.idx;
+        if (state.orders.length) {
+          $("supOrders").innerHTML = state.orders.map((o) => `<div class="p-2 rounded bg-[var(--content)] border border-[var(--border)]">${o}</div>`).join("");
+        }
+
+        // Fleet alerts
+        $("alertsBody").innerHTML = state.alerts.map((a) => `
+          <tr class="border-b border-[var(--border)]">
+            <td class="py-2 font-mono">${a.time}</td>
+            <td><strong>${a.unit}</strong></td>
+            <td class="${a.sev === "Crítica" ? "text-[var(--error)] font-semibold" : a.sev === "Alerta" ? "text-[var(--warning)] font-semibold" : "text-[var(--success)]"}">${a.sev}</td>
+            <td>${a.msg}</td>
+          </tr>
+        `).join("");
+      }
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => btn.addEventListener("click", () => {
+        const t = btn.dataset.tab;
+        document.querySelectorAll(".tab-btn").forEach((b) => {
+          const active = b.dataset.tab === t;
+          b.className = "tab-btn px-3 py-2.5 border-b-2 whitespace-nowrap " + (active ? "border-[var(--primary)] text-[var(--primary)]" : "border-transparent text-[var(--muted-foreground)]");
+        });
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("hidden", p.id !== `panel-${t}`));
+      }));
+
+      $("unitSelect").addEventListener("change", (e) => { state.unitId = e.target.value; state.scenario = null; render(); });
+      $("btnRoleProducer").addEventListener("click", () => {
+        $("btnRoleProducer").className = "px-2.5 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold";
+        $("btnRoleTech").className = "px-2.5 py-1 rounded-md text-[var(--muted-foreground)] font-semibold";
+        toast("Vista Productor activa");
+      });
+      $("btnRoleTech").addEventListener("click", () => {
+        $("btnRoleTech").className = "px-2.5 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold";
+        $("btnRoleProducer").className = "px-2.5 py-1 rounded-md text-[var(--muted-foreground)] font-semibold";
+        document.querySelector('[data-tab="fleet"]').click();
+        toast("Vista Soporte Técnico / Empresa activa");
+      });
+      $("btnIrrigate").addEventListener("click", () => { u().irr = !u().irr; toast(u().irr ? "Riego activado" : "Riego en espera"); render(); });
+      $("btnReset").addEventListener("click", () => {
+        const c = u(); state.scenario = null;
+        c.t1 = 21.4; c.t2 = 21.6; c.hum = 82; c.water = 94; c.ups = 100;
+        c.online = true; c.grid = true; c.mains = true; c.led = true; c.ext = 40; c.pumpOk = true; c.fifo = 0;
+        toast("Condiciones normales restauradas"); render();
+      });
+      $("btnReconnect").addEventListener("click", () => runCase("TC-02"));
+      $("btnAdvanceDay").addEventListener("click", () => {
+        u().racks.forEach((r) => {
+          if (r.day < 7) { r.day++; r.cm = Math.min(24, r.cm + 3); r.stage = r.day <= 3 ? "Germinación Oscura" : r.day < 7 ? "Crecimiento Verde" : "Cosecha y Entrega"; }
+        });
+        toast("Rotación avanzada +1 día"); render();
+      });
+      ["inCows","inHorses","inSheep","inPoultry","inIpc","inSteerPct","inSteerPrice"].forEach((id) => $(id).addEventListener("input", render));
+      $("supForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        state.orders.unshift(`${state.unitId}: ${$("supQty").value}× ${$("supSeed").value} + ${$("supNut").value}`);
+        toast("Pedido de insumos registrado"); render();
+      });
+      $("btnWaSupport").addEventListener("click", () => { pushAlert("Info", "Asistencia WhatsApp/SMS iniciada por productor."); toast("Ticket de soporte enviado"); render(); });
+
+      window.addEventListener("themechange", renderChart);
+      render();
+    })();
+  </script>
+</body>
+</html>
