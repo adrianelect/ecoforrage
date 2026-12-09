@@ -38,6 +38,7 @@
         <span class="w-2 h-2 rounded-full bg-current"></span>
         <span id="connText">4G En Línea</span>
       </span>
+      <div id="sessionSlot"></div>
     </div>
   </header>
 
@@ -48,6 +49,8 @@
     <button data-tab="calculator" class="tab-btn px-3 py-2.5 border-b-2 border-transparent text-[var(--muted-foreground)] whitespace-nowrap">3. Calculadora &amp; Ajuste</button>
     <button data-tab="rental" class="tab-btn px-3 py-2.5 border-b-2 border-transparent text-[var(--muted-foreground)] whitespace-nowrap">4. Alquiler &amp; Insumos</button>
     <button data-tab="fleet" class="tab-btn px-3 py-2.5 border-b-2 border-transparent text-[var(--muted-foreground)] whitespace-nowrap">5. Flota, Alertas &amp; CAPEX</button>
+    <button data-tab="clients" class="tab-btn px-3 py-2.5 border-b-2 border-transparent text-[var(--muted-foreground)] whitespace-nowrap">6. 10 Clientes &amp; Trabajos</button>
+    <button data-tab="location" class="tab-btn px-3 py-2.5 border-b-2 border-transparent text-[var(--muted-foreground)] whitespace-nowrap">7. Contacto &amp; Plano Bs. As.</button>
   </nav>
 
   <main class="max-w-7xl mx-auto p-4 space-y-4">
@@ -328,6 +331,12 @@
         </div>
       </div>
     </section>
+
+    <!-- TAB 6: 10 CLIENTES AGROPECUARIOS -->
+    <section id="panel-clients" class="tab-panel hidden space-y-4"></section>
+
+    <!-- TAB 7: CONTACTO Y PLANO EN BUENOS AIRES -->
+    <section id="panel-location" class="tab-panel hidden space-y-4"></section>
   </main>
 
   <div id="toast" class="fixed bottom-4 right-4 px-3.5 py-2 rounded-lg bg-[var(--foreground)] text-[var(--background)] text-xs font-medium opacity-0 pointer-events-none transition-opacity duration-200"></div>
@@ -657,6 +666,233 @@
 
       window.addEventListener("themechange", renderChart);
       render();
+
+      // Inicializar Módulos Pedagógicos: Cartera (10 clientes), Contacto Bs. As. y Acceso
+      const CLIENTS_DATA = [
+        { id: 1, name: "Estancia La Esperanza", owner: "Juan Pérez", city: "Luján, Bs. As.", sector: "Bovinos", sectorLabel: "Bovinos de Leche", units: 1, dailyKg: 120, waterSavedMonthL: 38880, plan: "Hedge Agrícola (kg novillo)", problem: "Fuerte caída de pastura natural en invierno y alto costo de alimento balanceado.", workDone: "Traslado en camión camilla, conexión monofásica 220 V y agua de pozo, trampa de sólidos a cámara séptica y capacitación de 2 operarios.", result: "Suplementación estable para 10 vacas lecheras (USD 0,18/kg) con +12% de continuidad productiva." },
+        { id: 2, name: "Club Hípico San Martín", owner: "Lucía Fernández", city: "Pilar, Bs. As.", sector: "Equinos", sectorLabel: "Equinos Deportivos", units: 1, dailyKg: 125, waterSavedMonthL: 40500, plan: "IPC Trimestral", problem: "Cólicos digestivos ocasionales por fardos secos con polvo y escasez de verde en pista.", workDone: "Instalación llave en mano junto a caballerizas, parametrización de ciclos de avena/cebada y alertas RF-02 por WhatsApp.", result: "Alimentación diaria de 14 caballos deportivos con notable mejora del pelaje y digestión." },
+        { id: 3, name: "Chacra Don Mateo", owner: "Mateo Giménez", city: "Mercedes, Bs. As.", sector: "Bovinos", sectorLabel: "Bovinos de Carne", units: 2, dailyKg: 240, waterSavedMonthL: 77760, plan: "Hedge Agrícola (kg novillo)", problem: "Sequía estacional en lotes de recría con pérdida de peso vivo y compras de emergencia.", workDone: "Despliegue de 2 módulos 5×2 m en paralelo, tanque auxiliar común de 600 L y programación de cosecha alternada.", result: "240 kg/día constantes de maíz y cebada hidropónica para 22 terneros en recría." },
+        { id: 4, name: "Haras Los Robles", owner: "Roberto Álvarez", city: "S. A. de Areco, Bs. As.", sector: "Equinos", sectorLabel: "Equinos de Cría", units: 1, dailyKg: 130, waterSavedMonthL: 42120, plan: "IPC Trimestral", problem: "Cortes frecuentes de señal celular y cortes rurales de energía de 4 a 6 horas.", workDone: "Configuración de controlador Edge ESP32 con memoria FIFO de 7 días y UPS dedicada para RTC/sensores + mantenimiento bimestral.", result: "Cero pérdida de lotes durante apagones rurales; 15 yeguas madre con ración verde todo el año." },
+        { id: 5, name: "Tambo El Amanecer", owner: "Sofía Echeverría", city: "Cañuelas, Bs. As.", sector: "Bovinos", sectorLabel: "Tambo Bovino", units: 2, dailyKg: 250, waterSavedMonthL: 81000, plan: "Hedge Agrícola (litros leche)", problem: "Pérdida de litros diarios cuando sube el concentrado comercial frente al precio de la leche.", workDone: "Instalación de 2 vagones junto al tambo, ajuste indexado a litros de leche cruda y provisión mensual de semilla tratada.", result: "Refuerzo de ración para 20 vacas en ordeñe reduciendo 28% el gasto en concentrado." },
+        { id: 6, name: "Cabaña Ovina Pampa Verde", owner: "Carlos Benítez", city: "Chascomús, Bs. As.", sector: "Ovinos/Caprinos", sectorLabel: "Ovinos y Caprinos", units: 1, dailyKg: 115, waterSavedMonthL: 37260, plan: "IPC Trimestral", problem: "Heladas severas sobre verdeos de invierno para majada reproductora.", workDone: "Aislamiento reforzado en puerta sellada, calibración térmica 15–28 °C y entrega inicial de kit de nutrientes orgánicos.", result: "35 cabezas ovinas alimentadas diariamente con colchón radicular de 21 cm." },
+        { id: 7, name: "Granja Integral Las Acacias", owner: "Mariana López", city: "Lobos, Bs. As.", sector: "Aves/Conejos", sectorLabel: "Aves y Conejos", units: 1, dailyKg: 110, waterSavedMonthL: 35640, plan: "IPC Trimestral", problem: "Alto consumo de agua en quinta y dificultad para dar forraje fresco parejo a más de 500 animales.", workDone: "Puesta en marcha de sistema de microaspersión con recirculación (90% ahorro) y protocolo anti-hongos para bandejas.", result: "Raciones verdes diarias para 520 gallinas ponedoras y conejos con mínima huella hídrica." },
+        { id: 8, name: "Establecimiento Santa Clara", owner: "Diego Morales", city: "Navarro, Bs. As.", sector: "Bovinos", sectorLabel: "Bovinos de Leche", units: 1, dailyKg: 120, waterSavedMonthL: 38880, plan: "Hedge Agrícola (kg novillo)", problem: "Baja presión en la bomba de agua del corral en horas pico de verano.", workDone: "Integración automática con tanque auxiliar de 300 L + electroválvula de emergencia y doble sensor térmico.", result: "Continuidad del riego nebulizado cada 3 h sin estrés hídrico para 11 vacas." },
+        { id: 9, name: "Centro Ecuestre del Sur", owner: "Fernando Sosa", city: "Ezeiza, Bs. As.", sector: "Equinos", sectorLabel: "Equinos de Salto", units: 1, dailyKg: 120, waterSavedMonthL: 38880, plan: "IPC Trimestral", problem: "Olas de calor de verano arriba de 34 °C en galpones cercanos.", workDone: "Parametrización de extractores doble velocidad al 100% ante >28 °C, baliza sonora exterior y visita preventiva bimestral.", result: "Temperatura interna controlada bajo 26 °C y 13 caballos con suplemento fresco diario." },
+        { id: 10, name: "Quinta Agroecológica El Brocal", owner: "Elena Quiroga", city: "La Plata, Bs. As.", sector: "Aves/Conejos", sectorLabel: "Caprinos y Aves", units: 1, dailyKg: 115, waterSavedMonthL: 37260, plan: "IPC Trimestral", problem: "Espacio reducido (quinta periurbana) sin hectáreas libres para pastoreo.", workDone: "Instalación compacta en 10 m² (5×2 m), drenaje con trampa de sólidos hacia biofiltro y capacitación familiar.", result: "Equivalente a hectáreas de pastura en 10 m² para 25 cabras y 220 aves de corral." }
+      ];
+
+      (function renderClientsPanel() {
+        const host = $("panel-clients");
+        let activeSec = "Todos", selId = 5;
+        const secColors = { "Bovinos": "var(--primary)", "Equinos": "var(--chart-2)", "Ovinos/Caprinos": "var(--warning)", "Aves/Conejos": "var(--success)" };
+        function drawClients() {
+          const list = activeSec === "Todos" ? CLIENTS_DATA : CLIENTS_DATA.filter((c) => c.sector === activeSec);
+          const sel = CLIENTS_DATA.find((c) => c.id === selId) || CLIENTS_DATA[0];
+          const totKg = CLIENTS_DATA.reduce((a, c) => a + c.dailyKg, 0);
+          const totUnits = CLIENTS_DATA.reduce((a, c) => a + c.units, 0);
+          const totWater = CLIENTS_DATA.reduce((a, c) => a + c.waterSavedMonthL, 0);
+          const barsSvg = `<svg viewBox="0 0 680 ${list.length * 26 + 20}" class="w-full h-auto">${list.map((c, i) => {
+            const y = 10 + i * 26, bw = Math.max(18, Math.round((c.dailyKg / 260) * 410)), col = secColors[c.sector] || "var(--primary)";
+            return `<text x="190" y="${y + 13}" text-anchor="end" font-size="11" fill="var(--foreground)">${c.name}</text><rect x="200" y="${y + 2}" width="410" height="15" rx="7" fill="var(--content)" /><rect x="200" y="${y + 2}" width="${bw}" height="15" rx="7" fill="${col}" fill-opacity="0.82" /><text x="${208 + bw}" y="${y + 13}" font-size="11" font-weight="700" fill="var(--foreground)">${c.dailyKg} kg/d</text>`;
+          }).join("")}</svg>`;
+          const groups = ["Bovinos", "Equinos", "Ovinos/Caprinos", "Aves/Conejos"].map((s) => {
+            const items = CLIENTS_DATA.filter((c) => c.sector === s);
+            return { s, count: items.length, kg: items.reduce((a, x) => a + x.dailyKg, 0), col: secColors[s] };
+          });
+          let xA = 12;
+          const stackedSvg = `<svg viewBox="0 0 560 140" class="w-full h-auto">${groups.map((g) => {
+            const sw = Math.round((g.kg / totKg) * 536);
+            const r = `<rect x="${xA}" y="12" width="${Math.max(10, sw - 3)}" height="22" rx="6" fill="${g.col}" fill-opacity="0.85" />`;
+            xA += sw; return r;
+          }).join("")}${groups.map((g, i) => `<circle cx="20" cy="${56 + i * 21}" r="5.5" fill="${g.col}" /><text x="34" y="${60 + i * 21}" font-size="11" fill="var(--foreground)">${g.s}: ${g.count} cliente(s) · ${g.kg} kg/día (${Math.round((g.kg / totKg) * 100)}%)</text>`).join("")}</svg>`;
+
+          host.innerHTML = `
+            <div><h1 class="text-lg font-bold">10 Clientes Agropecuarios y Trabajos Realizados</h1><p class="text-xs text-[var(--muted-foreground)]">Casos en la Provincia de Buenos Aires: hacé clic en cualquier establecimiento para ver su ficha pedagógica completa.</p></div>
+            <div class="rounded-2xl border p-3.5 text-xs" style="background:color-mix(in srgb, var(--content) 65%, var(--card));border-color:var(--border);"><strong class="text-[var(--primary)]">¿Cómo leer estos 10 casos?</strong> Cada campo tenía un problema específico (sequía, heladas, cortes de luz o falta de hectáreas). Seleccioná un cliente de la tabla para recorrer <em>Problema → Trabajo realizado → Resultado</em>.</div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5"><div class="text-[var(--muted-foreground)]">Clientes Activos</div><div class="text-xl font-bold font-mono mt-0.5">10 campos</div></div>
+              <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5"><div class="text-[var(--muted-foreground)]">Vagones 5×2 m</div><div class="text-xl font-bold font-mono mt-0.5">${totUnits} módulos</div></div>
+              <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5"><div class="text-[var(--muted-foreground)]">Producción Diaria</div><div class="text-xl font-bold font-mono text-[var(--primary)] mt-0.5">${totKg.toLocaleString("es-AR")} kg/d</div></div>
+              <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5"><div class="text-[var(--muted-foreground)]">Agua Ahorrada/Mes</div><div class="text-xl font-bold font-mono text-[var(--success)] mt-0.5">${Math.round(totWater / 1000).toLocaleString("es-AR")} mil L</div></div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4"><div class="text-sm font-bold mb-2">Gráfico 1: Producción Diaria por Cliente (kg/día)</div>${barsSvg}</div>
+              <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex flex-col justify-between gap-3"><div><div class="text-sm font-bold mb-2">Gráfico 2: Participación por Rubro Ganadero</div>${stackedSvg}</div><div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--content)] text-xs"><strong class="text-[var(--primary)]">Ejemplo numérico (Tambo El Amanecer — Cañuelas):</strong> 2 vagones × 125 kg/día = <strong>250 kg/día</strong> (7.500 kg/mes) para suplementar <strong>20 vacas en ordeñe</strong> a ~USD 0,17/kg, ahorrando <strong>81.000 L de agua/mes</strong>.</div></div>
+            </div>
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2">
+              <div class="text-sm font-bold">Detalle del Trabajo Realizado: <span class="text-[var(--primary)]">${sel.name} (${sel.city})</span></div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
+                <div class="p-3 rounded-xl bg-[var(--content)]"><strong>1. Problema en campo:</strong><br/>${sel.problem}</div>
+                <div class="p-3 rounded-xl bg-[var(--content)]"><strong>2. Trabajo realizado:</strong><br/>${sel.workDone}</div>
+                <div class="p-3 rounded-xl border" style="background:color-mix(in srgb,var(--success) 8%,var(--card));border-color:color-mix(in srgb,var(--success) 25%,var(--border));"><strong>3. Resultado medido:</strong><br/>${sel.result}</div>
+              </div>
+            </div>
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+              <div class="flex flex-wrap justify-between items-center gap-2"><span class="text-sm font-bold">Tabla de 10 Clientes (Clic para inspeccionar)</span><div class="flex flex-wrap gap-1.5 text-xs">${["Todos","Bovinos","Equinos","Ovinos/Caprinos","Aves/Conejos"].map((f) => `<button type="button" data-sec="${f}" class="csec-btn px-2.5 py-1 rounded-lg border border-[var(--border)] font-semibold ${activeSec===f?"bg-[var(--primary)] text-[var(--primary-foreground)]":"bg-[var(--content)]"}">${f}</button>`).join("")}</div></div>
+              <div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] text-left"><th class="py-2">#</th><th>Establecimiento</th><th>Localidad</th><th>Rubro</th><th>Vagones</th><th>Producción</th><th>Agua Ahorrada/m</th><th>Plan</th></tr></thead><tbody>${list.map((c) => `<tr data-cid="${c.id}" class="crow border-b border-[var(--border)] cursor-pointer" style="${c.id===selId?"background:color-mix(in srgb,var(--primary) 9%,transparent);":""}"><td class="py-2 font-mono">${c.id}</td><td><strong>${c.name}</strong><div class="text-[11px] text-[var(--muted-foreground)]">${c.owner}</div></td><td>${c.city}</td><td>${c.sectorLabel}</td><td class="font-mono">${c.units}</td><td class="font-mono font-bold">${c.dailyKg} kg/d</td><td class="font-mono">${c.waterSavedMonthL.toLocaleString("es-AR")} L</td><td>${c.plan}</td></tr>`).join("")}</tbody></table></div>
+            </div>`;
+          host.querySelectorAll(".csec-btn").forEach((b) => b.addEventListener("click", () => { activeSec = b.dataset.sec; drawClients(); }));
+          host.querySelectorAll(".crow").forEach((r) => r.addEventListener("click", () => { selId = Number(r.dataset.cid); drawClients(); }));
+        }
+        drawClients();
+      })();
+
+      (function renderLocationPanel() {
+        const host = $("panel-location");
+        const ZONES = [
+          { id: 1, title: "1. Oficina Técnica & Monitoreo 4G", desc: "Configuración de controladores ESP32, sensores duales y centro de alertas SMS/WhatsApp UTNBA." },
+          { id: 2, title: "2. Taller de Ensamble Modular (5×2 m)", desc: "Armado estandarizado de panel sándwich, 4 racks dobles (140 bandejas), LEDs y extractores." },
+          { id: 3, title: "3. Banco de Pruebas Hidráulicas y UPS", desc: "Pruebas de estanqueidad, tanque auxiliar 300 L, trampa de sólidos y respaldo UPS 6–8 h." },
+          { id: 4, title: "4. Playa de Carga — Camión Camilla", desc: "Salida directa a Av. Gral. Paz y autopistas hacia Rutas 5, 7, 8 y 9 rumbo a las chacras." }
+        ];
+        let vMode = "macro", zId = 2;
+        function drawLoc() {
+          const z = ZONES.find((x) => x.id === zId) || ZONES[1];
+          const macroSvg = `<svg viewBox="0 0 760 320" class="w-full h-auto rounded-xl border border-[var(--border)] bg-[var(--content)]">
+            <rect x="210" y="88" width="330" height="165" rx="14" fill="color-mix(in srgb,var(--primary) 10%,var(--card))" stroke="var(--primary)" stroke-dasharray="5 4" />
+            <text x="225" y="108" font-size="10.5" font-weight="700" fill="var(--primary)">PREDIO UTNBA / ECOFORRAJE (VILLA LUGANO, CABA)</text>
+            <line x1="0" y1="54" x2="760" y2="54" stroke="color-mix(in srgb,var(--warning) 45%,var(--border))" stroke-width="12" />
+            <text x="20" y="58" font-size="10" font-weight="700" fill="var(--foreground)">Au. Dellepiane / Au. Riccheri → Rutas Nacionales 5, 7 y 8 (Campo)</text>
+            <line x1="105" y1="0" x2="105" y2="320" stroke="color-mix(in srgb,var(--chart-2) 40%,var(--border))" stroke-width="14" />
+            <text x="109" y="200" font-size="10" font-weight="700" fill="var(--foreground)" transform="rotate(-90 109 200)">Av. General Paz</text>
+            <line x1="0" y1="280" x2="760" y2="280" stroke="var(--border)" stroke-width="8" />
+            <text x="240" y="284" font-size="10" font-weight="600" fill="var(--foreground)">Av. Mozart 2300 (CABA)</text>
+            ${[{id:1,x:230,y:122,lbl:"1. Oficina IoT"},{id:2,x:385,y:122,lbl:"2. Taller 5×2m"},{id:3,x:230,y:186,lbl:"3. Pruebas 300L"},{id:4,x:385,y:186,lbl:"4. Camión Camilla"}].map((b)=>`<g data-z="${b.id}" class="zbox cursor-pointer"><rect x="${b.x}" y="${b.y}" width="136" height="52" rx="9" fill="var(--card)" stroke="${zId===b.id?"var(--primary)":"var(--border)"}" stroke-width="${zId===b.id?"2.4":"1.2"}" /><text x="${b.x+12}" y="${b.y+30}" font-size="11" font-weight="700" fill="var(--foreground)">${b.lbl}</text></g>`).join("")}
+            <text x="565" y="130" font-size="10" font-weight="700" fill="var(--foreground)">Taller Norte: Pilar</text>
+            <text x="565" y="145" font-size="9.5" fill="var(--muted-foreground)">Panamericana Km 38,5</text>
+          </svg>`;
+          const plantSvg = `<svg viewBox="0 0 760 300" class="w-full h-auto rounded-xl border border-[var(--border)] bg-[var(--content)]">
+            <rect x="24" y="20" width="712" height="260" rx="14" fill="var(--card)" stroke="var(--border)" />
+            <text x="42" y="45" font-size="11" font-weight="700" fill="var(--primary)">PLANTA DE ENSAMBLE ESTANDARIZADO DE VAGONES 5×2 m (BUENOS AIRES)</text>
+            ${[{id:1,x:42,w:155,t:"1. Oficina & Lab IoT",s:"ESP32 + Duales"},{id:2,x:210,w:215,t:"2. Bahía Vagón 5×2 m",s:"4 racks / 140 bandejas"},{id:3,x:438,w:145,t:"3. Pruebas Hídricas",s:"300 L + UPS 6-8h"},{id:4,x:596,w:122,t:"4. Camión Camilla",s:"Salida a Rutas"}].map((p)=>`<g data-z="${p.id}" class="zbox cursor-pointer"><rect x="${p.x}" y="64" width="${p.w}" height="196" rx="10" fill="color-mix(in srgb,var(--primary) ${zId===p.id?"14":"5"}%,var(--card))" stroke="${zId===p.id?"var(--primary)":"var(--border)"}" stroke-width="${zId===p.id?"2.2":"1.2"}" /><text x="${p.x+12}" y="90" font-size="11" font-weight="700" fill="var(--foreground)">${p.t}</text><text x="${p.x+12}" y="112" font-size="10" fill="var(--muted-foreground)">${p.s}</text></g>`).join("")}
+          </svg>`;
+
+          host.innerHTML = `
+            <div><h1 class="text-lg font-bold">Contacto en Buenos Aires y Plano de Ubicación Física</h1><p class="text-xs text-[var(--muted-foreground)]">Sede técnica vinculada a UTNBA, taller central de ensamble y logística hacia rutas agropecuarias.</p></div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2.5">
+                <div class="text-sm font-bold">Canales de Atención en Buenos Aires</div>
+                <div class="p-2.5 rounded-xl bg-[var(--content)]"><strong>Sede Técnica UTNBA (CABA):</strong> Av. Mozart 2300, Villa Lugano (C1407), Buenos Aires</div>
+                <div class="p-2.5 rounded-xl bg-[var(--content)]"><strong>Taller Central Norte:</strong> Colectora Panamericana Km 38,5 (Despacho camión camilla)</div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div class="p-2.5 rounded-xl bg-[var(--content)]"><span class="text-[var(--muted-foreground)]">Teléfono Sede</span><br/><strong class="font-mono">+54 11 4850-7200</strong></div>
+                  <div class="p-2.5 rounded-xl bg-[var(--content)]"><span class="text-[var(--muted-foreground)]">WhatsApp Campo</span><br/><strong class="font-mono">+54 9 11 6420-8815</strong></div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-[var(--content)]"><strong>Mail:</strong> contacto@ecoforraje.com.ar · soporte.utnba@ecoforraje.com.ar<br/><span class="text-[var(--muted-foreground)]">Lun a Vie 08:00–18:00 h · Guardia RF-02 365 días</span></div>
+              </div>
+              <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2.5">
+                <div class="text-sm font-bold">Coordinar Visita o Consulta</div>
+                <form id="locFrm" class="space-y-2">
+                  <input id="lfName" required placeholder="Nombre o establecimiento" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-1.5" />
+                  <input id="lfPhone" required placeholder="Teléfono / Mail de contacto" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-1.5" />
+                  <textarea id="lfMsg" rows="2" placeholder="Consulta o fecha sugerida para visitar el taller en Buenos Aires..." class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-1.5"></textarea>
+                  <button type="submit" class="w-full py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold">Enviar Consulta a Sede Bs. As.</button>
+                </form>
+              </div>
+            </div>
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+              <div class="flex flex-wrap justify-between items-center gap-2">
+                <div><div class="text-sm font-bold">Plano Esquemático de Ubicación Física (Clic en zonas 1 a 4)</div></div>
+                <div class="flex gap-1.5 text-xs">
+                  <button type="button" id="bMacro" class="px-2.5 py-1 rounded-lg border border-[var(--border)] font-semibold ${vMode==="macro"?"bg-[var(--primary)] text-[var(--primary-foreground)]":"bg-[var(--content)]"}">Vista Macro Bs. As.</button>
+                  <button type="button" id="bPlant" class="px-2.5 py-1 rounded-lg border border-[var(--border)] font-semibold ${vMode==="plant"?"bg-[var(--primary)] text-[var(--primary-foreground)]":"bg-[var(--content)]"}">Vista Planta 5×2 m</button>
+                </div>
+              </div>
+              ${vMode === "macro" ? macroSvg : plantSvg}
+              <div class="p-3 rounded-xl bg-[var(--content)] border-l-4 border-[var(--primary)] text-xs"><strong>${z.title}:</strong> ${z.desc}</div>
+            </div>`;
+          host.querySelector("#bMacro").addEventListener("click", () => { vMode = "macro"; drawLoc(); });
+          host.querySelector("#bPlant").addEventListener("click", () => { vMode = "plant"; drawLoc(); });
+          host.querySelectorAll("[data-z]").forEach((el) => el.addEventListener("click", () => { zId = Number(el.dataset.z); drawLoc(); }));
+          host.querySelector("#locFrm").addEventListener("submit", (e) => {
+            e.preventDefault();
+            toast(`Consulta registrada para ${host.querySelector("#lfName").value}`);
+            e.target.reset();
+          });
+        }
+        drawLoc();
+      })();
+
+      // Acceso con usuario y contraseña pedagógico
+      (function initAuthGate() {
+        const ACCOUNTS = [
+          { u: "productor", p: "campo2026", role: "producer", label: "Productor", name: "Juan Pérez (Chacra La Esperanza)" },
+          { u: "soporte", p: "utnba2026", role: "tech", label: "Soporte Técnico", name: "Ing. Adrian Vigne (UTNBA)" }
+        ];
+        const KEY = "ecoforraje_art_session";
+        let memSes = null;
+        const getSes = () => { try { return JSON.parse(sessionStorage.getItem(KEY)) || memSes; } catch { return memSes; } };
+        const setSes = (s) => { memSes = s; try { sessionStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
+        const clrSes = () => { memSes = null; try { sessionStorage.removeItem(KEY); } catch {} };
+
+        const overlay = document.createElement("div");
+        overlay.id = "artAuthOverlay";
+        overlay.className = "fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--background)]/95 backdrop-blur-sm";
+        overlay.innerHTML = `
+          <div class="w-full max-w-2xl bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-xl overflow-hidden grid grid-cols-1 md:grid-cols-2">
+            <div class="p-6 space-y-4">
+              <div><h2 class="text-base font-bold">Acceso Seguro EcoForraje</h2><p class="text-xs text-[var(--muted-foreground)]">Plataforma de monitoreo y gestión · UTNBA</p></div>
+              <form id="artAuthForm" class="space-y-3 text-xs">
+                <div><label class="font-semibold block mb-1">Usuario</label><input id="artAuthUser" required placeholder="productor o soporte" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-3 py-2" /></div>
+                <div><label class="font-semibold block mb-1">Contraseña</label><div class="flex gap-1"><input id="artAuthPass" type="password" required placeholder="Contraseña" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-3 py-2" /><button type="button" id="artTogglePw" class="px-2.5 rounded-lg border border-[var(--border)] bg-[var(--content)]">Ver</button></div></div>
+                <div id="artAuthErr" class="hidden text-[var(--error)] font-semibold"></div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-bold">Ingresar</button>
+              </form>
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <button type="button" data-qu="productor" class="qbtn p-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] text-left hover:border-[var(--primary)]"><strong>Productor</strong><div class="font-mono text-[11px] text-[var(--muted-foreground)]">productor / campo2026</div></button>
+                <button type="button" data-qu="soporte" class="qbtn p-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] text-left hover:border-[var(--primary)]"><strong>Soporte UTNBA</strong><div class="font-mono text-[11px] text-[var(--muted-foreground)]">soporte / utnba2026</div></button>
+              </div>
+            </div>
+            <div class="p-6 bg-[var(--content)] border-t md:border-t-0 md:border-l border-[var(--border)] space-y-3 text-xs">
+              <div class="font-bold text-[var(--primary)]">¿Por qué pedimos usuario y contraseña?</div>
+              <p class="text-[var(--muted-foreground)]">Para proteger datos e interfaces críticas del vagón en campo:</p>
+              <ul class="list-disc pl-4 space-y-1.5 text-[var(--muted-foreground)]">
+                <li><strong>Ubicación GPS exacta:</strong> previene robos rurales del habitáculo móvil.</li>
+                <li><strong>Control de bombas de riego:</strong> impide manipulaciones maliciosas remotas.</li>
+              </ul>
+              <div class="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-[11px]">Usá los botones de prueba de la izquierda para ingresar en 1 clic como Productor o Soporte Técnico.</div>
+            </div>
+          </div>`;
+        document.body.appendChild(overlay);
+
+        function paintBadge() {
+          const s = getSes();
+          const slot = $("sessionSlot");
+          if (!s) { slot.innerHTML = ""; return; }
+          slot.innerHTML = `<div class="inline-flex items-center gap-2 text-xs px-2.5 py-1 rounded-xl border border-[var(--border)] bg-[var(--content)]"><span class="font-semibold">${s.label}</span><button id="artLogoutBtn" type="button" class="text-[var(--error)] font-semibold hover:underline">Salir</button></div>`;
+          $("artLogoutBtn").addEventListener("click", () => { clrSes(); paintBadge(); overlay.classList.remove("hidden"); });
+        }
+
+        function loginAs(acc) {
+          setSes({ u: acc.u, role: acc.role, label: acc.label, name: acc.name });
+          overlay.classList.add("hidden");
+          paintBadge();
+          if (acc.role === "tech") { $("btnRoleTech").click(); } else { $("btnRoleProducer").click(); }
+          toast("Sesión iniciada: " + acc.name);
+        }
+
+        $("artTogglePw").addEventListener("click", () => {
+          const pw = $("artAuthPass");
+          pw.type = pw.type === "password" ? "text" : "password";
+        });
+        overlay.querySelectorAll(".qbtn").forEach((b) => b.addEventListener("click", () => {
+          const acc = ACCOUNTS.find((x) => x.u === b.dataset.qu);
+          if (acc) loginAs(acc);
+        }));
+        $("artAuthForm").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const acc = ACCOUNTS.find((x) => x.u === $("artAuthUser").value.trim().toLowerCase() && x.p === $("artAuthPass").value);
+          if (!acc) {
+            $("artAuthErr").textContent = "Credenciales inválidas. Probá productor/campo2026 o soporte/utnba2026.";
+            $("artAuthErr").classList.remove("hidden");
+            return;
+          }
+          loginAs(acc);
+        });
+
+        const existing = getSes();
+        if (existing) { overlay.classList.add("hidden"); paintBadge(); }
+      })();
     })();
   </script>
 </body>
