@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EcoForraje Móvil — Plataforma de Monitoreo IoT y Gestión FVH</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 20h10" />
+            <path d="M10 20c5.5-2.5.8-6.4 3-10" />
+            <path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z" />
+            <path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">EcoForraje Móvil <span style="font-weight:400;color:var(--text-muted)">| Vagón FVH 5×2m</span></div>
+          <div class="brand-sub">Vagón cerrado 5×2 m que produce pasto fresco sin tierra los 365 días · Ahorra hasta 90% de agua · UTNBA (Adrian Vigne)</div>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <select id="unitSelector" class="control-select" aria-label="Seleccionar unidad modular">
+          <option value="VAG-01">Vagón #01 — Chacra La Esperanza (Bovinos)</option>
+          <option value="VAG-02">Vagón #02 — Club Hípico San Martín (Equinos)</option>
+        </select>
+
+        <div class="role-switch" role="group" aria-label="Rol de usuario">
+          <button id="roleProducer" class="role-btn active" type="button">Productor</button>
+          <button id="roleTech" class="role-btn" type="button">Soporte / Empresa</button>
+        </div>
+
+        <span id="connPill" class="status-pill pill-online">
+          <span class="dot"></span>
+          <span id="connLabel">4G En Línea</span>
+        </span>
+
+        <button id="themeToggle" class="btn btn-sm" type="button" title="Cambiar tema">Tema Oscuro</button>
+        <div id="sessionBadgeSlot"></div>
+      </div>
+    </header>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="nav-section-label">Operación en Campo</div>
+      <button class="nav-item active" data-tab="dashboard" type="button">
+        <span>1. Dashboard IoT &amp; Resiliencia</span>
+      </button>
+      <button class="nav-item" data-tab="production" type="button">
+        <span>2. Ciclo FVH &amp; Cosecha</span>
+        <span id="readyHarvestBadge" class="nav-badge" style="background:var(--success-soft);color:var(--success);">2 listos</span>
+      </button>
+
+      <div class="nav-section-label">Planificación y Contrato</div>
+      <button class="nav-item" data-tab="calculator" type="button">
+        <span>3. Calculadora &amp; Ajuste</span>
+      </button>
+      <button class="nav-item" data-tab="rental" type="button">
+        <span>4. Alquiler, Insumos &amp; Soporte</span>
+      </button>
+
+      <div class="nav-section-label">Administración</div>
+      <button class="nav-item" data-tab="fleet" type="button">
+        <span>5. Flota, Alertas &amp; Negocio</span>
+        <span id="alertsCountBadge" class="nav-badge">0</span>
+      </button>
+
+      <div class="nav-section-label">Comunidad y Sede</div>
+      <button class="nav-item" data-tab="clients" type="button">
+        <span>6. 10 Clientes &amp; Trabajos</span>
+      </button>
+      <button class="nav-item" data-tab="location" type="button">
+        <span>7. Contacto &amp; Plano Bs. As.</span>
+      </button>
+
+      <div class="sidebar-footer">
+        <div style="font-weight:700;margin-bottom:4px;">Cerebro Local (Borde Edge)</div>
+        <div style="color:var(--text-muted);">El controlador <strong>ESP32</strong>, su reloj interno (<strong>RTC</strong>) y su memoria <strong>FIFO de 7 días</strong> siguen regando el pasto aunque se corte internet 4G.</div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+      <!-- Bienvenida breve -->
+      <div class="card" style="margin-bottom:16px;padding:12px 16px;background:var(--primary-soft);border-color:color-mix(in srgb, var(--primary) 24%, var(--border));box-shadow:none;">
+        <div style="font-size:13px;">
+          <strong style="color:var(--primary);">¿Qué es EcoForraje Móvil?</strong>
+          Un vagón cerrado e isotérmico de <strong>5 × 2 metros</strong> que produce <strong>pasto fresco hidropónico (FVH) sin tierra los 365 días del año</strong>, sin depender de lluvias ni heladas y <strong>ahorrando hasta un 90% de agua</strong> frente al pastoreo tradicional.
+        </div>
+      </div>
+
+      <!-- Offline Banner (shown during TC-01) -->
+      <div id="offlineBanner" class="offline-banner hidden">
+        <div>
+          <strong>Sin conexión en tiempo real</strong> — El riego automático local sigue funcionando con normalidad.
+          <span class="mono" style="margin-left:8px;font-size:12px;">Buffer FIFO local: <strong id="fifoCount">0</strong> registros pendientes</span>
+        </div>
+        <button id="reconnectBtn" class="btn btn-primary btn-sm" type="button">Restablecer Señal 4G (TC-02)</button>
+      </div>
+
+      <!-- TAB 1: DASHBOARD IoT & RESILIENCIA -->
+      <section id="tab-dashboard" class="tab-panel">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Monitoreo del Vagón en Tiempo Real</h1>
+            <p class="page-subtitle" id="unitMetaSubtitle">Vagón isotérmico cerrado 5×2 m (10 m²) · 140 bandejas rotativas · Producción base ~120 kg/día</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="toggleIrrigationBtn" class="btn btn-primary btn-sm" type="button">Activar Riego Nebulizado</button>
+            <button id="resetSimBtn" class="btn btn-sm" type="button">Restaurar Condiciones Normales</button>
+          </div>
+        </div>
+
+        <!-- Caja guía pedagógica -->
+        <div class="card" style="margin-bottom:16px;background:var(--surface-alt);box-shadow:none;">
+          <div class="card-header" style="margin-bottom:8px;">
+            <span class="card-title" style="color:var(--primary);">¿Qué estás viendo aquí? (Guía rápida)</span>
+          </div>
+          <div class="grid-3" style="margin-bottom:0;font-size:12.5px;color:var(--text-muted);">
+            <div>
+              <strong style="color:var(--text);">1. Clima ideal (15–28 °C y ≥70% humedad):</strong><br />
+              Mantiene los brotes frescos y húmedos para crecer rápido sin desarrollar hongos ni secarse.
+            </div>
+            <div>
+              <strong style="color:var(--text);">2. Sensores duales (doble control):</strong><br />
+              Dos sensores miden lo mismo y se vigilan entre sí; si la humedad descalibra uno (Δ &gt; 5 °C), el sistema avisa para evitar lecturas falsas.
+            </div>
+            <div>
+              <strong style="color:var(--text);">3. Cerebro local (ESP32 + memoria FIFO 7 días):</strong><br />
+              Si se corta el 4G, el vagón riega igual con su reloj interno (RTC) y guarda los datos en fila (FIFO) hasta 7 días para enviarlos al volver la señal.
+            </div>
+          </div>
+        </div>
+
+        <!-- Telemetry KPIs -->
+        <div class="grid-4">
+          <div class="card">
+            <div class="kpi-label">Temperatura Interna (Sensores Duales)</div>
+            <div class="kpi-value mono" id="kpiTemp">21.4 °C</div>
+            <div class="kpi-meta" id="kpiTempMeta">Sensor 1: 21.4 °C · Sensor 2: 21.6 °C (Δ 0.2 °C OK · Ideal 15–28 °C)</div>
+          </div>
+
+          <div class="card">
+            <div class="kpi-label">Humedad Relativa (Riego Nebulizado)</div>
+            <div class="kpi-value mono" id="kpiHum">82 %</div>
+            <div class="kpi-meta" id="kpiHumMeta">Mínimo ideal 70% · Rocío automático cada 3 h</div>
+          </div>
+
+          <div class="card">
+            <div class="kpi-label">Tanque de Reserva (300 L) y Red</div>
+            <div class="kpi-value mono" id="kpiWater">94 %</div>
+            <div class="kpi-meta" id="kpiWaterMeta">Red de agua activa · Recircula y ahorra 90% de agua</div>
+          </div>
+
+          <div class="card">
+            <div class="kpi-label">Batería UPS &amp; Cerebro Local (ESP32)</div>
+            <div class="kpi-value mono" id="kpiUps">100 %</div>
+            <div class="kpi-meta" id="kpiUpsMeta">Luz 220V OK · Batería UPS lista (6–8 h p/ ESP32 y reloj RTC)</div>
+          </div>
+        </div>
+
+        <div class="grid-2-1">
+          <!-- Chart -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Evolución Clima Últimas 24 h (Nube InfluxDB / Memoria FIFO)</span>
+              <span class="status-pill pill-online" id="sensorDiagPill">Sensores Duales OK</span>
+            </div>
+            <div class="chart-box">
+              <svg id="telemetryChart" width="100%" height="220" viewBox="0 0 680 220" preserveAspectRatio="none"></svg>
+            </div>
+            <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--text-muted);margin-top:8px;">
+              <span><strong style="color:var(--primary)">●</strong> Temperatura (°C) — Banda verde = zona ideal 15–28 °C</span>
+              <span><strong style="color:var(--accent)">●</strong> Humedad (%) — Si baja de 70% (&gt;30 min), riega de emergencia</span>
+            </div>
+          </div>
+
+          <!-- Actuators -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Equipos del Vagón (Qué hace cada uno)</span>
+            </div>
+            <div class="actuator-list" id="actuatorsList"></div>
+            <div style="margin-top:10px;font-size:11.5px;color:var(--text-muted);line-height:1.45;">
+              <strong>¿Por qué la UPS apaga luces y extractores en un apagón?</strong> Porque son los equipos que más energía gastan; así la batería dura 6–8 h cuidando el cerebro ESP32 y el reloj interno (RTC) para no perder nunca los turnos de riego.
+            </div>
+          </div>
+        </div>
+
+        <!-- Resilience Test Matrix (TC-01 to TC-06) -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <span class="card-title">Simulador de Emergencias en Campo (Pruebas TC-01 a TC-06 + Seguridad)</span>
+              <div class="page-subtitle">Hacé clic en cualquier falla (corte de señal 4G, agua, luz o calor extremo) para ver: <strong>Qué ocurre → Cómo se protege el cultivo automáticamente</strong>.</div>
+            </div>
+          </div>
+          <div class="tc-grid" id="tcGrid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: CICLO FVH & COSECHA DIARIA -->
+      <section id="tab-production" class="tab-panel hidden">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Ciclo FVH y Cosecha Diaria (De la semilla al pasto en 7 días)</h1>
+            <p class="page-subtitle">Paso a paso ordenado (máquina de estados): cada lote avanza por 5 fases sin saltear etapas para evitar hongos · Punto justo de cosecha: ≥ 20 cm</p>
+          </div>
+          <button id="advanceDayBtn" class="btn btn-primary btn-sm" type="button">Simular Avance +1 Día de Rotación</button>
+        </div>
+
+        <!-- State Machine Pipeline -->
+        <div class="fsm-pipeline" id="fsmPipeline">
+          <div class="fsm-step">
+            <div class="fsm-step-num">FASE 1 · Inicio</div>
+            <div class="fsm-step-title">Selección y Lavado</div>
+            <div class="fsm-step-desc"><strong>¿Por qué?</strong> Elimina impurezas, polvo y esporas para prevenir hongos desde el inicio antes de sembrar.</div>
+          </div>
+          <div class="fsm-step">
+            <div class="fsm-step-num">FASE 2 · Días 1–3</div>
+            <div class="fsm-step-title">Germinación Oscura</div>
+            <div class="fsm-step-desc"><strong>¿Por qué?</strong> Se mantiene sin luz y con humedad pareja para estimular primero una raíz blanca fuerte y pareja.</div>
+          </div>
+          <div class="fsm-step highlight">
+            <div class="fsm-step-num">FASE 3 · Días 4–7</div>
+            <div class="fsm-step-title">Crecimiento Verde</div>
+            <div class="fsm-step-desc"><strong>¿Por qué?</strong> Se encienden las luces LED para activar la fotosíntesis y lograr brotes verdes muy nutritivos (riego c/ 3 h).</div>
+          </div>
+          <div class="fsm-step">
+            <div class="fsm-step-num">FASE 4 · Día 7–8</div>
+            <div class="fsm-step-title">Cosecha (≥ 20 cm)</div>
+            <div class="fsm-step-desc"><strong>¿Por qué?</strong> El colchón de raíces blancas y brotes verdes alcanzó su máximo valor nutricional y digestibilidad.</div>
+          </div>
+          <div class="fsm-step">
+            <div class="fsm-step-num">FASE 5 · Cierre</div>
+            <div class="fsm-step-title">Sanitización</div>
+            <div class="fsm-step-desc"><strong>¿Por qué?</strong> Lavar la bandeja y limpiar la trampa de sólidos del drenaje protege el siguiente lote de contaminaciones.</div>
+          </div>
+        </div>
+
+        <!-- Mini guía práctica operario -->
+        <div class="card" style="margin-bottom:16px;background:var(--surface-alt);box-shadow:none;">
+          <div class="card-header" style="margin-bottom:8px;">
+            <span class="card-title" style="color:var(--primary);">Paso a paso de la cosecha diaria (Guía práctica para el operario de campo)</span>
+          </div>
+          <div class="grid-4" style="margin-bottom:0;font-size:12.5px;color:var(--text-muted);">
+            <div><strong style="color:var(--text);">Paso 1 · Revisar punto justo:</strong><br />Comprobá que el pasto tenga ≥ 20 cm, raíces blancas firmes y aroma fresco (sin olor ácido).</div>
+            <div><strong style="color:var(--text);">Paso 2 · Retirar el colchón:</strong><br />Sacá la alfombra entera de pasto y raíces de la bandeja y entregala al rodeo (se come todo, raíz y brote).</div>
+            <div><strong style="color:var(--text);">Paso 3 · Lavar y limpiar drenaje:</strong><br />Enjuagá la bandeja vacía con agua sanitizante y revisá la trampa de sólidos para que no se tape el circuito.</div>
+            <div><strong style="color:var(--text);">Paso 4 · Sembrar y registrar:</strong><br />Cargá semilla ya lavada en la bandeja limpia y tocá <em>"Cosechar y Sanitizar Lote"</em> para reiniciar el conteo.</div>
+          </div>
+        </div>
+
+        <div class="grid-2-1">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Niveles de Estanterías en Rotación Continua (140 bandejas totales)</span>
+            </div>
+            <div class="rack-grid" id="rackGrid"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Registro de Cosechas Recientes</span>
+            </div>
+            <div class="kpi-meta" style="margin-bottom:10px;">
+              Total cosechado en el ciclo: <strong class="mono" id="totalHarvestedKg">0 kg</strong>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Fecha / Hora</th>
+                    <th>Nivel</th>
+                    <th>Grano</th>
+                    <th>Peso</th>
+                  </tr>
+                </thead>
+                <tbody id="harvestLogBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: CALCULADORA & SIMULADOR -->
+      <section id="tab-calculator" class="tab-panel hidden">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Calculadora Agronómica y Simulador de Alquiler</h1>
+            <p class="page-subtitle">Calculá cuánto pasto fresco necesita tu rodeo, cuánta agua ahorrás (90%) y qué forma de ajuste del alquiler te conviene más</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">1. Dimensionamiento por Rodeo / Establecimiento</span>
+            </div>
+            <div class="grid-2" style="margin-bottom:0;">
+              <div class="form-group">
+                <label for="calcCows">Bovinos leche/carne (12 kg/día c/u)</label>
+                <input id="calcCows" class="form-input mono" type="number" min="0" value="8" />
+              </div>
+              <div class="form-group">
+                <label for="calcHorses">Equinos (9 kg/día c/u)</label>
+                <input id="calcHorses" class="form-input mono" type="number" min="0" value="2" />
+              </div>
+              <div class="form-group">
+                <label for="calcSheep">Ovinos / Caprinos (3.5 kg/día c/u)</label>
+                <input id="calcSheep" class="form-input mono" type="number" min="0" value="0" />
+              </div>
+              <div class="form-group">
+                <label for="calcPoultry">Aves / Conejos (0.22 kg/día c/u)</label>
+                <input id="calcPoultry" class="form-input mono" type="number" min="0" value="0" />
+              </div>
+            </div>
+
+            <div class="actuator-list" style="margin-top:8px;">
+              <div class="actuator-row">
+                <span>Demanda diaria estimada de FVH</span>
+                <strong class="mono" id="calcDemandKg">114 kg/día</strong>
+              </div>
+              <div class="actuator-row">
+                <span>Vagones EcoForraje 5×2m requeridos (120 kg/día c/u)</span>
+                <strong class="mono" id="calcUnits">1 vagón de 10 m² (hasta 120 kg/día)</strong>
+              </div>
+              <div class="actuator-row">
+                <span>Producción mensual / Costo por kilo</span>
+                <strong class="mono" id="calcCostPerKg">3,600 kg/mes · $0.18 USD/kg</strong>
+              </div>
+              <div class="actuator-row">
+                <span>Ahorro de agua estimado (90% vs pastoreo tradicional)</span>
+                <strong class="mono" style="color:var(--success)" id="calcWaterSaved">~38,880 L/mes ahorrados</strong>
+              </div>
+            </div>
+
+            <div style="margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--surface-alt);border:1px solid var(--border);font-size:12px;color:var(--text-muted);line-height:1.5;">
+              <strong style="color:var(--text);">¿Qué significa esta equivalencia?</strong><br />
+              • <strong>120 kg/día en 10 m²:</strong> un solo vagón produce 3.600 kg de pasto fresco al mes en apenas 5×2 m, equivalente a varias hectáreas de pastoreo a campo abierto, sin depender del clima.<br />
+              • <strong>¿Cómo se lee el ~$0.18 USD/kg?</strong> Surge de dividir el alquiler mensual base ($650 USD) entre los 3.600 kg producidos al mes; así podés compararlo directo con el costo de fardos o balanceado.
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">2. Simulador de Ajuste del Alquiler (Cláusula Cuarta)</span>
+            </div>
+            <p class="kpi-meta" style="margin-bottom:12px;">
+              Alquiler (canon) base: <strong>$650 USD/mes</strong>. Probá cómo varía cada trimestre según el índice que elijas al firmar.
+            </p>
+            <div class="form-group">
+              <label for="calcIpc">Variación trimestral IPC — Inflación general (%)</label>
+              <input id="calcIpc" class="form-input mono" type="number" step="0.5" value="8.5" />
+            </div>
+            <div class="form-group">
+              <label for="calcSteer">Variación precio novillo vivo / litro leche (%)</label>
+              <input id="calcSteer" class="form-input mono" type="number" step="0.5" value="6.0" />
+            </div>
+            <div class="form-group">
+              <label for="calcSteerPrice">Precio actual de referencia kg novillo vivo (USD/kg)</label>
+              <input id="calcSteerPrice" class="form-input mono" type="number" step="0.1" value="2.10" />
+            </div>
+
+            <div class="actuator-list">
+              <div class="actuator-row">
+                <span>Opción A — Ajuste por IPC (inflación general)</span>
+                <strong class="mono" id="calcOptA">$705.25 USD/mes</strong>
+              </div>
+              <div class="actuator-row">
+                <span>Opción B — Hedge Agrícola (Valor Producto)</span>
+                <strong class="mono" id="calcOptB">$689.00 USD/mes (equivale a ≈ 310 kg de novillo)</strong>
+              </div>
+            </div>
+
+            <div style="margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--primary-soft);border:1px solid color-mix(in srgb, var(--primary) 24%, var(--border));font-size:12px;color:var(--text-muted);line-height:1.5;">
+              <strong style="color:var(--primary);">¿Por qué existe el Hedge Agrícola (Opción B)?</strong><br />
+              • <strong>Opción A (IPC):</strong> la cuota sigue los precios generales de la economía (supermercado/servicios), aunque la carne o la leche no hayan subido igual.<br />
+              • <strong>Opción B (Hedge Agrícola):</strong> ata el alquiler a una cantidad fija de kilos de novillo o litros de leche. Así <strong>protege el bolsillo del productor</strong>, porque la cuota acompaña el valor real de lo que produce su campo.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: ALQUILER, INSUMOS Y SOPORTE -->
+      <section id="tab-rental" class="tab-panel hidden">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Alquiler Transparente, Insumos y Soporte Técnico</h1>
+            <p class="page-subtitle">Usás el equipo sin comprarlo · Pago mensual del 1 al 10 · Mantenimiento preventivo cada 2 meses incluido · Reposición de piezas ≤ 72 h hábiles</p>
+          </div>
+          <button id="whatsappSupportBtn" class="btn btn-primary btn-sm" type="button">Pedir Ayuda Técnica (WhatsApp / SMS)</button>
+        </div>
+
+        <!-- Condiciones clave explicadas -->
+        <div class="card" style="margin-bottom:16px;background:var(--surface-alt);box-shadow:none;">
+          <div class="card-header" style="margin-bottom:8px;">
+            <span class="card-title" style="color:var(--primary);">¿Cómo funciona el alquiler? (Condiciones claras para el productor)</span>
+          </div>
+          <div class="grid-3" style="margin-bottom:0;font-size:12.5px;color:var(--text-muted);">
+            <div><strong style="color:var(--text);">Cero inversión inicial de compra:</strong><br />No tenés que comprar el vagón ($9.000 USD) ni inmovilizar capital. Se instala listo para producir con un alquiler mensual fijo.</div>
+            <div><strong style="color:var(--text);">Mantenimiento bimestral incluido:</strong><br />Cada 2 meses un técnico visita el campo para revisar bombas, filtros, sensores y luces LED sin costo adicional.</div>
+            <div><strong style="color:var(--text);">Reposición en hasta 72 h hábiles:</strong><br />Si una pieza crítica falla, EcoForraje garantiza su reemplazo en un máximo de 72 horas hábiles para no frenar el alimento.</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Contrato Vigente — Unidad <span id="contractUnitId">VAG-01</span></span>
+              <span class="status-pill pill-online">Al día</span>
+            </div>
+            <div class="actuator-list">
+              <div class="actuator-row">
+                <span>Inversión inicial para comprar equipo</span>
+                <strong style="color:var(--success)">$0 USD (Modelo 100% Alquiler)</strong>
+              </div>
+              <div class="actuator-row">
+                <span>Plazo contractual</span>
+                <strong>24 meses (renovación automática)</strong>
+              </div>
+              <div class="actuator-row">
+                <span>Canon (alquiler) mensual base</span>
+                <strong class="mono">$650 USD / mes</strong>
+              </div>
+              <div class="actuator-row">
+                <span>Modalidad de actualización</span>
+                <strong id="contractIndexMode">Opción B — Hedge Agrícola (kg novillo)</strong>
+              </div>
+              <div class="actuator-row">
+                <span>Próximo vencimiento (del 1 al 10)</span>
+                <strong class="mono">10/01/2027 · $650.00 USD</strong>
+              </div>
+              <div class="actuator-row">
+                <span>Próximo mantenimiento bimestral incluido</span>
+                <strong class="mono">18/01/2027 (Bombas, filtros, LED)</strong>
+              </div>
+              <div class="actuator-row">
+                <span>Salida anticipada (flexibilidad)</span>
+                <span style="color:var(--text-muted)">Desde mes 6 · preaviso 60 días (2 meses)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Pedido de Semillas y Nutrientes (Insumos Probados)</span>
+            </div>
+            <p class="kpi-meta" style="margin-bottom:10px;">
+              Usar semilla tratada de alta germinación (&gt;90%) y nutrientes orgánicos evita hongos en las bandejas y asegura los 120 kg diarios.
+            </p>
+            <form id="suppliesForm">
+              <div class="form-group">
+                <label for="supplySeed">Semilla tratada de alta germinación</label>
+                <select id="supplySeed" class="form-input">
+                  <option value="Cebada Forrajera (Bolsa 25 kg)">Cebada Forrajera Tratada (Bolsa 25 kg)</option>
+                  <option value="Avena Blanca (Bolsa 25 kg)">Avena Blanca Seleccionada (Bolsa 25 kg)</option>
+                  <option value="Maíz Forrajero (Bolsa 25 kg)">Maíz Forrajero Alta Germinación (Bolsa 25 kg)</option>
+                  <option value="Trigo Forrajero (Bolsa 25 kg)">Trigo Forrajero (Bolsa 25 kg)</option>
+                </select>
+              </div>
+              <div class="grid-2" style="margin-bottom:0;">
+                <div class="form-group">
+                  <label for="supplyQty">Cantidad de bolsas</label>
+                  <input id="supplyQty" class="form-input mono" type="number" min="1" max="50" value="4" />
+                </div>
+                <div class="form-group">
+                  <label for="supplyNutrients">Paquete de nutrientes orgánicos</label>
+                  <select id="supplyNutrients" class="form-input">
+                    <option value="Kit Mensual Macro+Micro (10L)">Kit Mensual Macro+Micro (10 L)</option>
+                    <option value="Sin nutrientes adicionales">Sin nutrientes adicionales</option>
+                  </select>
+                </div>
+              </div>
+              <button class="btn btn-primary" type="submit" style="width:100%;">Solicitar Reposición con Próxima Visita</button>
+            </form>
+            <div id="supplyOrdersList" style="margin-top:12px;font-size:12.5px;color:var(--text-muted);"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: FLOTA, ALERTAS Y NEGOCIO (VISTA EMPRESA) -->
+      <section id="tab-fleet" class="tab-panel hidden">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Panel de Flota, Alertas y Economía del Negocio</h1>
+            <p class="page-subtitle">Consola de Soporte Técnico y Administración EcoForraje · Garantía de reemplazo de piezas ≤ 72 horas hábiles</p>
+          </div>
+        </div>
+
+        <!-- Glosario financiero didáctico -->
+        <div class="card" style="margin-bottom:16px;background:var(--surface-alt);box-shadow:none;">
+          <div class="card-header" style="margin-bottom:8px;">
+            <span class="card-title" style="color:var(--primary);">¿Qué significa cada concepto financiero? (Guía simple)</span>
+          </div>
+          <div class="grid-4" style="margin-bottom:0;font-size:12.5px;color:var(--text-muted);">
+            <div><strong style="color:var(--text);">CAPEX ($9.000 USD):</strong><br />Lo que cuesta fabricar y equipar un vagón completo desde cero (inversión inicial de capital).</div>
+            <div><strong style="color:var(--text);">OPEX ($400 USD/mes):</strong><br />El gasto mensual para mantenerlo en campo: señal 4G/nube, mantenimiento, seguro, repuestos y desgaste.</div>
+            <div><strong style="color:var(--text);">Canon ($650 USD/mes):</strong><br />El alquiler mensual que abona el productor por usar el vagón con servicio y soporte incluidos.</div>
+            <div><strong style="color:var(--text);">Margen Bruto ($250 USD/mes):</strong><br />Lo que gana EcoForraje por unidad al mes luego de cubrir el OPEX (Canon menos OPEX = ~38,4%).</div>
+          </div>
+        </div>
+
+        <div class="grid-4">
+          <div class="card">
+            <div class="kpi-label">CAPEX (Costo de fabricar el vagón)</div>
+            <div class="kpi-value mono">$9,000 USD</div>
+            <div class="kpi-meta">Se recupera en 36 meses ($250/mes)</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">OPEX (Gasto mensual en campo)</div>
+            <div class="kpi-value mono">$400 USD</div>
+            <div class="kpi-meta">4G/Nube $25 · Mant $60 · Seg $45 · Amort. $250 · Prev $20</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">Canon (Alquiler mensual base)</div>
+            <div class="kpi-value mono">$650 USD</div>
+            <div class="kpi-meta">Se ajusta por IPC o Hedge Agrícola</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">Margen Bruto (Ganancia mensual)</div>
+            <div class="kpi-value mono" style="color:var(--success)">$250 USD</div>
+            <div class="kpi-meta">~38.4% de ganancia por vagón al mes</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Registro de Alertas Tempranas e Incidencias (RF-02 / Auditoría)</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Hora</th>
+                    <th>Unidad</th>
+                    <th>Tipo</th>
+                    <th>Detalle / Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="alertsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Desglose de Inversión Inicial (CAPEX $9,000 USD)</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Rubro</th>
+                    <th>Especificación</th>
+                    <th>Costo</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>Estructura isotérmica</td><td>Panel sándwich 5×2×2.40 m, piso fenólico</td><td class="mono">$3,800</td></tr>
+                  <tr><td>Estanterías y bandejas</td><td>4 racks dobles + 140 bandejas (40×60 cm)</td><td class="mono">$1,200</td></tr>
+                  <tr><td>Sistema hídrico</td><td>Tanque 300 L, bombas duales, electroválvulas</td><td class="mono">$850</td></tr>
+                  <tr><td>Iluminación y clima</td><td>LED espectro vegetal, extractores duales</td><td class="mono">$1,100</td></tr>
+                  <tr><td>Borde IoT</td><td>ESP32/RPi, sensores duales, Gateway 4G</td><td class="mono">$650</td></tr>
+                  <tr><td>Respaldo eléctrico (UPS)</td><td>Batería exclusiva controlador/RTC/sensores</td><td class="mono">$400</td></tr>
+                  <tr><td>Mano de obra taller</td><td>Armado, cableado, estanqueidad</td><td class="mono">$1,000</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: 10 CLIENTES AGROPECUARIOS -->
+      <section id="tab-clients" class="tab-panel hidden"></section>
+
+      <!-- TAB 7: CONTACTO Y PLANO EN BUENOS AIRES -->
+      <section id="tab-location" class="tab-panel hidden"></section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="security-module.js"></script>
+  <script src="auth-module.js"></script>
+  <script src="location-module.js"></script>
+  <script src="clients-module.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
