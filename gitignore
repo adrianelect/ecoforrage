@@ -1,0 +1,12 @@
+# Secretos y credenciales locales (OWASP API3)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+
+# Logs y respaldos temporales
+*.log
+backups/
+tmp/
