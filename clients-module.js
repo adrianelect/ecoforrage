@@ -5,6 +5,18 @@
 (function (global) {
   'use strict';
 
+  function esc(val) {
+    if (global.EcoSecurity && typeof global.EcoSecurity.escapeHtml === 'function') {
+      return global.EcoSecurity.escapeHtml(val);
+    }
+    return String(val == null ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   var CLIENTS = [
     {
       id: 1,
@@ -180,10 +192,10 @@
       var bw = Math.max(18, Math.round((c.dailyKg / maxKg) * barArea));
       var col = SECTOR_COLORS[c.sector] || 'var(--primary, #2e7d5b)';
       return [
-        '<text x="' + (leftPad - 10) + '" y="' + (y + 14) + '" text-anchor="end" font-size="11" fill="var(--text,var(--foreground,#24332b))">' + c.name + '</text>',
+        '<text x="' + (leftPad - 10) + '" y="' + (y + 14) + '" text-anchor="end" font-size="11" fill="var(--text,var(--foreground,#24332b))">' + esc(c.name) + '</text>',
         '<rect x="' + leftPad + '" y="' + (y + 3) + '" width="' + barArea + '" height="16" rx="8" fill="var(--surface-alt,var(--content,#edf3ee))" />',
-        '<rect x="' + leftPad + '" y="' + (y + 3) + '" width="' + bw + '" height="16" rx="8" fill="' + col + '" fill-opacity="0.82" />',
-        '<text x="' + (leftPad + bw + 8) + '" y="' + (y + 14) + '" font-size="11" font-weight="700" fill="var(--text,var(--foreground,#24332b))">' + c.dailyKg + ' kg/d</text>'
+        '<rect x="' + leftPad + '" y="' + (y + 3) + '" width="' + bw + '" height="16" rx="8" fill="' + esc(col) + '" fill-opacity="0.82" />',
+        '<text x="' + (leftPad + bw + 8) + '" y="' + (y + 14) + '" font-size="11" font-weight="700" fill="var(--text,var(--foreground,#24332b))">' + esc(c.dailyKg) + ' kg/d</text>'
       ].join('');
     }).join('');
 
@@ -202,7 +214,7 @@
 
     var stacked = groups.map(function (g) {
       var segW = Math.round((g.kg / totalKg) * barW);
-      var rect = '<rect x="' + xAcc + '" y="22" width="' + Math.max(12, segW - 3) + '" height="24" rx="6" fill="' + g.color + '" fill-opacity="0.85" />';
+      var rect = '<rect x="' + xAcc + '" y="22" width="' + Math.max(12, segW - 3) + '" height="24" rx="6" fill="' + esc(g.color) + '" fill-opacity="0.85" />';
       xAcc += segW;
       return rect;
     }).join('');
@@ -210,12 +222,12 @@
     var legend = groups.map(function (g, i) {
       var y = 68 + i * 24;
       var pct = Math.round((g.kg / totalKg) * 100);
-      return '<circle cx="28" cy="' + y + '" r="6" fill="' + g.color + '" />' +
-        '<text x="42" y="' + (y + 4) + '" font-size="11.5" fill="var(--text,var(--foreground,#24332b))">' + g.sec + ': <strong>' + g.count + ' cliente(s)</strong> · ' + g.kg + ' kg/día (' + pct + '%)</text>';
+      return '<circle cx="28" cy="' + y + '" r="6" fill="' + esc(g.color) + '" />' +
+        '<text x="42" y="' + (y + 4) + '" font-size="11.5" fill="var(--text,var(--foreground,#24332b))">' + esc(g.sec) + ': <strong>' + esc(g.count) + ' cliente(s)</strong> · ' + esc(g.kg) + ' kg/día (' + esc(pct) + '%)</text>';
     }).join('');
 
     return '<svg viewBox="0 0 580 165" style="width:100%;height:auto;display:block;">' +
-      '<text x="20" y="14" font-size="11" font-weight="700" fill="var(--text-muted,var(--muted-foreground,#5e7267))">DISTRIBUCIÓN DE PRODUCCIÓN DIARIA POR RUBRO (TOTAL ' + totalKg + ' KG/DÍA)</text>' +
+      '<text x="20" y="14" font-size="11" font-weight="700" fill="var(--text-muted,var(--muted-foreground,#5e7267))">DISTRIBUCIÓN DE PRODUCCIÓN DIARIA POR RUBRO (TOTAL ' + esc(totalKg) + ' KG/DÍA)</text>' +
       stacked + legend +
       '</svg>';
   }
@@ -272,17 +284,17 @@
         '  </div>',
         '  <div class="card" style="background:var(--surface,var(--card,#fcfdfc));border:1px solid var(--border,#d9e4dc);border-radius:14px;padding:14px;">',
         '    <div style="font-size:12px;color:var(--text-muted,var(--muted-foreground,#5e7267));">Vagones 5×2 m en Campo</div>',
-        '    <div class="mono" style="font-size:24px;font-weight:700;">' + totalUnits + ' módulos</div>',
+        '    <div class="mono" style="font-size:24px;font-weight:700;">' + esc(totalUnits) + ' módulos</div>',
         '    <div style="font-size:11.5px;color:var(--text-muted,var(--muted-foreground,#5e7267));">Instalación llave en mano</div>',
         '  </div>',
         '  <div class="card" style="background:var(--surface,var(--card,#fcfdfc));border:1px solid var(--border,#d9e4dc);border-radius:14px;padding:14px;">',
         '    <div style="font-size:12px;color:var(--text-muted,var(--muted-foreground,#5e7267));">Producción Total Diaria</div>',
-        '    <div class="mono" style="font-size:24px;font-weight:700;color:var(--primary,#2e7d5b);">' + totalDailyKg.toLocaleString('es-AR') + ' kg/día</div>',
+        '    <div class="mono" style="font-size:24px;font-weight:700;color:var(--primary,#2e7d5b);">' + esc(totalDailyKg.toLocaleString('es-AR')) + ' kg/día</div>',
         '    <div style="font-size:11.5px;color:var(--text-muted,var(--muted-foreground,#5e7267));">Forraje fresco todo el año</div>',
         '  </div>',
         '  <div class="card" style="background:var(--surface,var(--card,#fcfdfc));border:1px solid var(--border,#d9e4dc);border-radius:14px;padding:14px;">',
         '    <div style="font-size:12px;color:var(--text-muted,var(--muted-foreground,#5e7267));">Agua Ahorrada / Mes</div>',
-        '    <div class="mono" style="font-size:24px;font-weight:700;color:var(--success,#2d8a5e);">' + Math.round(totalWaterL / 1000).toLocaleString('es-AR') + ' mil L</div>',
+        '    <div class="mono" style="font-size:24px;font-weight:700;color:var(--success,#2d8a5e);">' + esc(Math.round(totalWaterL / 1000).toLocaleString('es-AR')) + ' mil L</div>',
         '    <div style="font-size:11.5px;color:var(--text-muted,var(--muted-foreground,#5e7267));">90% menos vs pastoreo</div>',
         '  </div>',
         '</div>',
@@ -308,13 +320,13 @@
         '<!-- Ficha del trabajo seleccionado + Tabla de 10 clientes -->',
         '<div class="card" style="background:var(--surface,var(--card,#fcfdfc));border:1px solid var(--border,#d9e4dc);border-radius:14px;padding:16px;margin-bottom:16px;">',
         '  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">',
-        '    <div style="font-size:14px;font-weight:700;">Detalle Pedagógico del Trabajo Realizado: <span style="color:var(--primary,#2e7d5b);">' + sel.name + ' (' + sel.city + ')</span></div>',
-        '    <span style="font-size:11.5px;padding:3px 9px;border-radius:999px;background:var(--surface-alt,var(--content,#edf3ee));border:1px solid var(--border,#d9e4dc);font-weight:600;">' + sel.sectorLabel + ' · ' + sel.units + ' vagón(es)</span>',
+        '    <div style="font-size:14px;font-weight:700;">Detalle Pedagógico del Trabajo Realizado: <span style="color:var(--primary,#2e7d5b);">' + esc(sel.name) + ' (' + esc(sel.city) + ')</span></div>',
+        '    <span style="font-size:11.5px;padding:3px 9px;border-radius:999px;background:var(--surface-alt,var(--content,#edf3ee));border:1px solid var(--border,#d9e4dc);font-weight:600;">' + esc(sel.sectorLabel) + ' · ' + esc(sel.units) + ' vagón(es)</span>',
         '  </div>',
         '  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;font-size:12.5px;">',
-        '    <div style="padding:10px 12px;border-radius:10px;background:var(--surface-alt,var(--content,#edf3ee));"><strong>1. Problema en el campo:</strong><br />' + sel.problem + '</div>',
-        '    <div style="padding:10px 12px;border-radius:10px;background:var(--surface-alt,var(--content,#edf3ee));"><strong>2. Trabajo realizado por EcoForraje:</strong><br />' + sel.workDone + '</div>',
-        '    <div style="padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--success,#2d8a5e) 10%,var(--surface,var(--card,#fcfdfc)));border:1px solid color-mix(in srgb,var(--success,#2d8a5e) 25%,var(--border,#d9e4dc));"><strong>3. Resultado medido:</strong><br />' + sel.result + '</div>',
+        '    <div style="padding:10px 12px;border-radius:10px;background:var(--surface-alt,var(--content,#edf3ee));"><strong>1. Problema en el campo:</strong><br />' + esc(sel.problem) + '</div>',
+        '    <div style="padding:10px 12px;border-radius:10px;background:var(--surface-alt,var(--content,#edf3ee));"><strong>2. Trabajo realizado por EcoForraje:</strong><br />' + esc(sel.workDone) + '</div>',
+        '    <div style="padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--success,#2d8a5e) 10%,var(--surface,var(--card,#fcfdfc)));border:1px solid color-mix(in srgb,var(--success,#2d8a5e) 25%,var(--border,#d9e4dc));"><strong>3. Resultado medido:</strong><br />' + esc(sel.result) + '</div>',
         '  </div>',
         '</div>',
 
@@ -324,7 +336,7 @@
         '    <div style="display:flex;flex-wrap:wrap;gap:6px;">',
         filters.map(function (f) {
           var on = activeSector === f;
-          return '<button type="button" class="eco-sector-btn" data-sec="' + f + '" style="padding:5px 10px;font-size:12px;border-radius:8px;border:1px solid var(--border,#d9e4dc);cursor:pointer;font-weight:600;background:' + (on ? 'var(--primary,#2e7d5b)' : 'var(--surface-alt,var(--content,#edf3ee))') + ';color:' + (on ? 'var(--primary-fg,var(--primary-foreground,#ffffff))' : 'var(--text,var(--foreground,#24332b))') + ';">' + f + '</button>';
+          return '<button type="button" class="eco-sector-btn" data-sec="' + esc(f) + '" style="padding:5px 10px;font-size:12px;border-radius:8px;border:1px solid var(--border,#d9e4dc);cursor:pointer;font-weight:600;background:' + (on ? 'var(--primary,#2e7d5b)' : 'var(--surface-alt,var(--content,#edf3ee))') + ';color:' + (on ? 'var(--primary-fg,var(--primary-foreground,#ffffff))' : 'var(--text,var(--foreground,#24332b))') + ';">' + esc(f) + '</button>';
         }).join(''),
         '    </div>',
         '  </div>',
@@ -336,15 +348,15 @@
         '      <tbody>',
         filtered.map(function (c) {
           var activeRow = c.id === selectedId;
-          return '<tr class="eco-client-row" data-cid="' + c.id + '" style="cursor:pointer;border-bottom:1px solid var(--border,#d9e4dc);background:' + (activeRow ? 'color-mix(in srgb,var(--primary,#2e7d5b) 9%,transparent)' : 'transparent') + ';">' +
-            '<td class="mono" style="padding:9px 10px;">' + c.id + '</td>' +
-            '<td><strong>' + c.name + '</strong><div style="font-size:11px;color:var(--text-muted,var(--muted-foreground,#5e7267));">' + c.owner + '</div></td>' +
-            '<td>' + c.city + '</td>' +
-            '<td>' + c.sectorLabel + '</td>' +
-            '<td class="mono">' + c.units + '</td>' +
-            '<td class="mono"><strong>' + c.dailyKg + ' kg/d</strong></td>' +
-            '<td class="mono">' + c.waterSavedMonthL.toLocaleString('es-AR') + ' L</td>' +
-            '<td>' + c.plan + '</td>' +
+          return '<tr class="eco-client-row" data-cid="' + esc(c.id) + '" style="cursor:pointer;border-bottom:1px solid var(--border,#d9e4dc);background:' + (activeRow ? 'color-mix(in srgb,var(--primary,#2e7d5b) 9%,transparent)' : 'transparent') + ';">' +
+            '<td class="mono" style="padding:9px 10px;">' + esc(c.id) + '</td>' +
+            '<td><strong>' + esc(c.name) + '</strong><div style="font-size:11px;color:var(--text-muted,var(--muted-foreground,#5e7267));">' + esc(c.owner) + '</div></td>' +
+            '<td>' + esc(c.city) + '</td>' +
+            '<td>' + esc(c.sectorLabel) + '</td>' +
+            '<td class="mono">' + esc(c.units) + '</td>' +
+            '<td class="mono"><strong>' + esc(c.dailyKg) + ' kg/d</strong></td>' +
+            '<td class="mono">' + esc(c.waterSavedMonthL.toLocaleString('es-AR')) + ' L</td>' +
+            '<td>' + esc(c.plan) + '</td>' +
           '</tr>';
         }).join(''),
         '      </tbody>',
